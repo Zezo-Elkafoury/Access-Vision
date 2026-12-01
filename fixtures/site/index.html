@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AccessVision fixture site</title>
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="site">
+    <a href="/">AccessVision fixture site</a>
+  </header>
+  <main>
+    <h1>Accessibility fixture site</h1>
+    <p class="muted">
+      Every page below contains a known fault, paired with a clean control page.
+      The faults are listed in <code>fixtures/ground_truth.json</code> so detection
+      can be measured rather than eyeballed.
+    </p>
+
+    <h2>Images and alternative text</h2>
+    <ul>
+      <li><a href="/alt/missing">Image with no alt attribute</a> (axe)</li>
+      <li><a href="/alt/generic">Image with generic alt text</a> (judgement)</li>
+      <li><a href="/alt/filename">Alt text that is a file name</a> (judgement)</li>
+      <li><a href="/alt/text-in-image">Text baked into an image with empty alt</a> (judgement)</li>
+      <li><a href="/alt/complex-chart">Chart with a one-word alternative</a> (judgement)</li>
+      <li><a href="/alt/decorative-correct">Correctly decorative image</a> (control)</li>
+      <li><a href="/alt/adequate-control">Correctly described image</a> (control)</li>
+    </ul>
+
+    <h2>Colour contrast</h2>
+    <ul>
+      <li><a href="/contrast/text-low">Low contrast body text</a> (axe)</li>
+      <li><a href="/contrast/nontext-icon">Icon with insufficient non-text contrast</a> (judgement)</li>
+      <li><a href="/contrast/control">Readable contrast</a> (control)</li>
+    </ul>
+
+    <h2>Forms</h2>
+    <ul>
+      <li><a href="/forms/unlabeled">Input with no label</a> (axe)</li>
+      <li><a href="/forms/label-mismatch">Label text that does not match the field</a> (manual)</li>
+      <li><a href="/forms/control">Correctly labelled form</a> (control)</li>
+    </ul>
+
+    <h2>Keyboard</h2>
+    <ul>
+      <li><a href="/keyboard/focus-trap">Keyboard focus trap</a> (walk)</li>
+      <li><a href="/keyboard/unreachable">Clickable element that cannot be focused</a> (walk)</li>
+      <li><a href="/keyboard/focus-invisible">Focus indicator removed by CSS</a> (walk)</li>
+      <li><a href="/keyboard/control">Visible focus indicators</a> (control)</li>
+    </ul>
+
+    <h2>Reading order</h2>
+    <ul>
+      <li><a href="/order/visual-reorder">Visual order differs from DOM order</a> (judgement)</li>
+      <li><a href="/order/control">Visual and DOM order agree</a> (control)</li>
+    </ul>
+
+    <h2>Accessible names</h2>
+    <ul>
+      <li><a href="/names/empty-link">Link containing only an unlabelled image</a> (axe)</li>
+      <li><a href="/names/click-here">Link whose name is "click here"</a> (judgement)</li>
+      <li><a href="/names/control">Descriptive link names</a> (control)</li>
+    </ul>
+
+    <h2>ARIA and target size</h2>
+    <ul>
+      <li><a href="/aria/hidden-focusable">Focusable button inside aria-hidden</a> (axe)</li>
+      <li><a href="/target/too-small">Targets smaller than 24 by 24 pixels</a> (measurement)</li>
+      <li><a href="/target/control">Targets that are large enough</a> (control)</li>
+    </ul>
+  </main>
+</body>
+</html>

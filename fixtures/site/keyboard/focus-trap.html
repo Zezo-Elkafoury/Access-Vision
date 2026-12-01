@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keyboard focus trap</title>
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="site"><a href="/">AccessVision fixture site</a></header>
+  <main>
+    <h1>Keyboard focus trap</h1>
+    <p class="muted">SC 2.1.2. Tab into the two fields below and you cannot get back out. The page looks completely normal.</p>
+    <div class="card" id="trap">
+      <p><label for="trap-first">First name</label></p>
+      <p><input id="trap-first" name="first"></p>
+      <p><label for="trap-last">Last name</label></p>
+      <p><input id="trap-last" name="last"></p>
+    </div>
+    <p><a href="/">Back to the index</a></p>
+  </main>
+  <script>
+    (function () {
+      var trap = document.getElementById("trap");
+      var fields = trap.querySelectorAll("input");
+      var first = fields[0];
+      var last = fields[fields.length - 1];
+      trap.addEventListener("keydown", function (event) {
+        if (event.key !== "Tab") { return; }
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

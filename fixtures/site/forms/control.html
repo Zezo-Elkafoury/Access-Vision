@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Correctly labelled form</title>
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="site"><a href="/">AccessVision fixture site</a></header>
+  <main>
+    <h1>Correctly labelled form</h1>
+    <p class="muted">Control page. Every field has a visible label that is programmatically associated and matches the field.</p>
+    <form action="/forms/control" method="get">
+      <p>
+        <label for="work-email">Email address</label><br>
+        <input id="work-email" name="email" type="email" autocomplete="email">
+      </p>
+      <p><button type="submit" class="ok-target">Subscribe</button></p>
+    </form>
+    <p><a href="/">Back to the index</a></p>
+  </main>
+</body>
+</html>

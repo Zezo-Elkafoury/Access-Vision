@@ -1,0 +1,414 @@
+{
+  "version": 1,
+  "site": "accessvision-fixture",
+  "base_url": "http://localhost:4321",
+  "notes": "Hand-written ground truth. Every route is a page with exactly one intended fault family, paired with a control route that must produce no findings. `detector` records how the fault is expected to be caught: axe (a rule exists), custom (deterministic code we write), ai (needs contextual judgement), manual (no automation can decide it; tracked so it is not counted as a miss).",
+  "routes": [
+    {
+      "route": "/",
+      "title": "AccessVision fixture site",
+      "purpose": "Index of every fixture page.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "index-links",
+          "selector": "a",
+          "note": "Every link name is descriptive and unique."
+        }
+      ]
+    },
+    {
+      "route": "/alt/missing",
+      "title": "Image with no alt attribute",
+      "purpose": "The plainest SC 1.1.1 failure: no alt attribute at all.",
+      "faults": [
+        {
+          "id": "alt-missing-1",
+          "selector": "img.hero",
+          "wcag": ["1.1.1"],
+          "detector": "axe",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "axe rule `image-alt`."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/alt/generic",
+      "title": "Image with generic alt text",
+      "purpose": "alt=\"image\" satisfies the rule but conveys nothing.",
+      "faults": [
+        {
+          "id": "alt-generic-1",
+          "selector": "img.hero",
+          "wcag": ["1.1.1"],
+          "detector": "ai",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "axe passes. Requires comparison against the crop and surrounding context."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/alt/filename",
+      "title": "Alt text that is a file name",
+      "purpose": "alt=\"IMG_2043.svg\" is present but is just the file name.",
+      "faults": [
+        {
+          "id": "alt-filename-1",
+          "selector": "img.hero",
+          "wcag": ["1.1.1"],
+          "detector": "custom",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "Regex-detectable, so this must NOT reach the model. Demonstrates that gating keeps AI spend for genuine judgement."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/alt/text-in-image",
+      "title": "Text baked into an image with empty alt",
+      "purpose": "A promotional message exists only as pixels, declared decorative.",
+      "faults": [
+        {
+          "id": "alt-text-in-image-1",
+          "selector": "img.hero",
+          "wcag": ["1.1.1"],
+          "detector": "ai",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "Needs the rendered image. axe sees alt=\"\" and passes."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/alt/complex-chart",
+      "title": "Chart with a one-word alternative",
+      "purpose": "A chart needs its data conveyed; there is no adjacent table.",
+      "faults": [
+        {
+          "id": "alt-complex-chart-1",
+          "selector": "img.hero",
+          "wcag": ["1.1.1"],
+          "detector": "ai",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "Classified as complex, then checked for a long description before judging the alt text."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/alt/decorative-correct",
+      "title": "Correctly decorative image",
+      "purpose": "Empty alt on a pure divider is the correct answer.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "alt-decorative-1",
+          "selector": "img.hero",
+          "note": "Empty alt must produce no finding. Any finding here is a false positive."
+        }
+      ]
+    },
+    {
+      "route": "/alt/adequate-control",
+      "title": "Correctly described image",
+      "purpose": "Alternative text that conveys purpose in context.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "alt-adequate-1",
+          "selector": "img.hero",
+          "note": "Adequate alt must produce no AI finding."
+        }
+      ]
+    },
+    {
+      "route": "/contrast/text-low",
+      "title": "Low contrast body text",
+      "purpose": "Grey on white below 4.5 to 1.",
+      "faults": [
+        {
+          "id": "contrast-text-low-1",
+          "selector": "p.low-contrast",
+          "wcag": ["1.4.3"],
+          "detector": "axe",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "axe rule `color-contrast`."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/contrast/nontext-icon",
+      "title": "Icon with insufficient non-text contrast",
+      "purpose": "An icon-only button whose boundary and glyph are nearly white on white.",
+      "faults": [
+        {
+          "id": "contrast-nontext-1",
+          "selector": "button.nontext-icon",
+          "wcag": ["1.4.11"],
+          "detector": "manual",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "axe has no reliable rule. Tracked so the eval does not count it as a detector miss."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/contrast/control",
+      "title": "Readable contrast",
+      "purpose": "Text and control boundary both clear their thresholds.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "contrast-control-1",
+          "selector": "button.ok-target",
+          "note": "No contrast finding expected."
+        }
+      ]
+    },
+    {
+      "route": "/forms/unlabeled",
+      "title": "Input with no label",
+      "purpose": "A visible hint in a paragraph, not associated with the field.",
+      "faults": [
+        {
+          "id": "forms-unlabeled-1",
+          "selector": "#email",
+          "wcag": ["4.1.2"],
+          "detector": "axe",
+          "severity": "critical",
+          "expected": "fail",
+          "note": "axe rule `label`."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/forms/label-mismatch",
+      "title": "Label text that does not match the field",
+      "purpose": "Correctly associated label with the wrong wording.",
+      "faults": [
+        {
+          "id": "forms-label-mismatch-1",
+          "selector": "#phone",
+          "wcag": ["1.3.1", "3.3.2"],
+          "detector": "manual",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "Neither rules nor a screenshot can settle intent. Included to show the honest ceiling of the tool."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/forms/control",
+      "title": "Correctly labelled form",
+      "purpose": "Label matches the field and is programmatically associated.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "forms-control-1",
+          "selector": "#work-email",
+          "note": "No naming finding expected."
+        }
+      ]
+    },
+    {
+      "route": "/keyboard/focus-trap",
+      "title": "Keyboard focus trap",
+      "purpose": "Tab cannot escape the two fields.",
+      "faults": [
+        {
+          "id": "keyboard-focus-trap-1",
+          "selector": "#trap",
+          "wcag": ["2.1.2"],
+          "detector": "custom",
+          "severity": "critical",
+          "expected": "fail",
+          "note": "Found by the scripted tab walk, not by axe."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/keyboard/unreachable",
+      "title": "Clickable element that cannot be focused",
+      "purpose": "role=button with no tabindex and no key handler.",
+      "faults": [
+        {
+          "id": "keyboard-unreachable-1",
+          "selector": "#fake-delete",
+          "wcag": ["2.1.1"],
+          "detector": "custom",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "Interactive element never reached by the tab walk."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/keyboard/focus-invisible",
+      "title": "Focus indicator removed by CSS",
+      "purpose": "Focusable and named, but the focus ring is suppressed.",
+      "faults": [
+        {
+          "id": "keyboard-focus-invisible-1",
+          "selector": "#focus-target",
+          "wcag": ["2.4.7"],
+          "detector": "custom",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "Computed-style delta between unfocused and focused is empty."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/keyboard/control",
+      "title": "Visible focus indicators",
+      "purpose": "Focus ring retained on every interactive element.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "keyboard-control-1",
+          "selector": "button.ok-target",
+          "note": "No focus finding expected."
+        }
+      ]
+    },
+    {
+      "route": "/order/visual-reorder",
+      "title": "Visual order differs from DOM order",
+      "purpose": "Steps read three, one, two in the document and one, two, three on screen.",
+      "faults": [
+        {
+          "id": "order-visual-reorder-1",
+          "selector": "div.reordered",
+          "wcag": ["1.3.2"],
+          "detector": "ai",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "Requires comparing accessibility-tree order with rendered geometry."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/order/control",
+      "title": "Visual and DOM order agree",
+      "purpose": "Control for reading order.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "order-control-1",
+          "selector": "div.reordered",
+          "note": "No order finding expected."
+        }
+      ]
+    },
+    {
+      "route": "/names/empty-link",
+      "title": "Link containing only an unlabelled image",
+      "purpose": "The link has no accessible name.",
+      "faults": [
+        {
+          "id": "names-empty-link-1",
+          "selector": "#icon-only-link",
+          "wcag": ["4.1.2"],
+          "detector": "axe",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "axe rule `link-name`."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/names/click-here",
+      "title": "Link whose name is click here",
+      "purpose": "Named, so rules pass, but the name has no meaning out of context.",
+      "faults": [
+        {
+          "id": "names-click-here-1",
+          "selector": "a.click-here",
+          "wcag": ["2.4.4"],
+          "detector": "custom",
+          "severity": "moderate",
+          "expected": "fail",
+          "note": "Accessible name matches a generic list such as click here, read more, here."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/names/control",
+      "title": "Descriptive link names",
+      "purpose": "Control for link naming.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "names-control-1",
+          "selector": "a",
+          "note": "No naming finding expected."
+        }
+      ]
+    },
+    {
+      "route": "/aria/hidden-focusable",
+      "title": "Focusable button inside aria-hidden",
+      "purpose": "Hidden from assistive technology but still focusable.",
+      "faults": [
+        {
+          "id": "aria-hidden-focusable-1",
+          "selector": "div[aria-hidden]",
+          "wcag": ["4.1.2"],
+          "detector": "axe",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "axe rule `aria-hidden-focus`."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/target/too-small",
+      "title": "Targets smaller than 24 by 24 pixels",
+      "purpose": "Two named controls with 12 pixel hit areas side by side.",
+      "faults": [
+        {
+          "id": "target-too-small-1",
+          "selector": "a.tiny-target",
+          "wcag": ["2.5.8"],
+          "detector": "custom",
+          "severity": "moderate",
+          "expected": "fail",
+          "note": "Measured from bounding boxes. WCAG 2.2 success criterion, absent from WCAG 2.1."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/target/control",
+      "title": "Targets that are large enough",
+      "purpose": "44 by 44 pixel targets.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "target-control-1",
+          "selector": "a.ok-target",
+          "note": "No target size finding expected."
+        }
+      ]
+    }
+  ]
+}

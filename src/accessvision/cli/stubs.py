@@ -28,17 +28,6 @@ def _pending(command: str, checkpoint: str, note: str = "") -> NoReturn:
 
 
 def register(app: typer.Typer) -> None:
-    # ---- C01 ---------------------------------------------------------------
-    fixtures_app = typer.Typer(
-        help="Fixture site used for testing the auditor.", no_args_is_help=True
-    )
-    app.add_typer(fixtures_app, name="fixtures")
-
-    @fixtures_app.command("serve")
-    def fixtures_serve(port: int = typer.Option(4321, "--port")) -> None:
-        """Serve the deliberately broken fixture site."""
-        _pending("fixtures serve", "C01", f"will serve http://localhost:{port}")
-
     # ---- C02 ---------------------------------------------------------------
     @app.command()
     def page(

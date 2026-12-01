@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200">
+  <rect width="640" height="200" fill="#1b2a4a"/>
+  <text x="320" y="90" text-anchor="middle" font-family="system-ui, sans-serif" font-size="44" font-weight="700" fill="#ffffff">SUMMER SALE</text>
+  <text x="320" y="150" text-anchor="middle" font-family="system-ui, sans-serif" font-size="36" fill="#f7b32b">50% OFF</text>
+</svg>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clickable element that cannot be focused</title>
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="site"><a href="/">AccessVision fixture site</a></header>
+  <main>
+    <h1>Clickable element that cannot be focused</h1>
+    <p class="muted">SC 2.1.1. This behaves like a button for mouse users. It has no tabindex and no key handler, so a keyboard user can never reach it.</p>
+    <p>
+      <span class="fake-button" role="button" id="fake-delete" onclick="this.dataset.clicked = 'true'">Delete account</span>
+    </p>
+    <p><a href="/">Back to the index</a></p>
+  </main>
+</body>
+</html>

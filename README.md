@@ -12,7 +12,7 @@ See `docs/checkpoints/` for what is done and how to test it.
 | Ckpt | Area | State |
 |------|------|-------|
 | C00 | Skeleton, CLI, doctor, DB config | done |
-| C01 | Fixture site + ground truth | pending |
+| C01 | Fixture site + ground truth | done |
 | C02 | Playwright + axe, single page | pending |
 | C03 | Accessible name, headings, target size | pending |
 | C04 | Keyboard walk + focus candidates | pending |

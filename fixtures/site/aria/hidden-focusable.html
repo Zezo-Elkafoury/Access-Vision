@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focusable button inside aria-hidden</title>
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="site"><a href="/">AccessVision fixture site</a></header>
+  <main>
+    <h1>Focusable button inside aria-hidden</h1>
+    <p class="muted">SC 4.1.2. The container is hidden from assistive technology, but the button inside it can still receive keyboard focus. Focus lands on something that is not announced.</p>
+    <div aria-hidden="true" class="card">
+      <p>This panel is hidden from screen readers.</p>
+      <button type="button" class="ok-target">Dismiss notice</button>
+    </div>
+    <p><a href="/">Back to the index</a></p>
+  </main>
+</body>
+</html>
