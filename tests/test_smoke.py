@@ -1,0 +1,119 @@
+"""C00: the skeleton boots, the contracts validate, the CLI surface is stable."""
+
+from __future__ import annotations
+
+import pytest
+from typer.testing import CliRunner
+
+from accessvision import __version__
+from accessvision.cli.app import app
+from accessvision.config import DEFAULT_DATABASE_URL, Settings
+from accessvision.core.schema import (
+    AiCandidate,
+    CheckId,
+    Finding,
+    PageResult,
+    ScanResult,
+    Severity,
+    Source,
+)
+
+pytestmark = pytest.mark.c00
+
+runner = CliRunner()
+
+
+def test_version_command() -> None:
+    result = runner.invoke(app, ["version"])
+    assert result.exit_code == 0
+    assert __version__ in result.output
+
+
+def test_help_lists_every_pipeline_stage() -> None:
+    result = runner.invoke(app, ["--help"])
+    assert result.exit_code == 0
+    for stage in ("page", "crawl", "graph", "report", "review", "ci", "eval", "db", "doctor"):
+        assert stage in result.output, f"missing stage: {stage}"
+
+
+def test_unbuilt_stage_exits_three_with_checkpoint_name() -> None:
+    result = runner.invoke(app, ["page", "http://localhost:4321/"])
+    assert result.exit_code == 3
+    assert "C02" in result.output
+
+
+def test_settings_defaults() -> None:
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert settings.database_url == DEFAULT_DATABASE_URL
+    assert settings.ai_max_concurrency == 2
+    assert settings.ai_mode == "on"
+    assert settings.has_gemini_key is False
+
+
+def test_database_url_driver_swaps() -> None:
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert settings.sync_database_url.startswith("postgresql+psycopg://")
+    assert settings.async_database_url.startswith("postgresql+asyncpg://")
+    assert settings.sync_database_url.endswith("@localhost:5433/accessvision")
+
+
+def test_an_async_url_is_accepted_as_input() -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        database_url="postgresql+asyncpg://u:p@h:5432/db",
+    )
+    assert settings.sync_database_url.startswith("postgresql+psycopg://")
+    assert not settings.sync_database_url.startswith("postgresql+asyncpg://")
+
+
+def test_severity_rank_is_ordered_worst_first() -> None:
+    ordered = sorted(Severity, key=lambda s: s.rank)
+    assert ordered == [Severity.CRITICAL, Severity.SERIOUS, Severity.MODERATE, Severity.MINOR]
+
+
+def test_page_result_round_trip_and_counts() -> None:
+    finding = Finding(
+        source=Source.AXE,
+        rule_id="image-alt",
+        wcag=["1.1.1"],
+        severity=Severity.SERIOUS,
+        title="<img> has no alt attribute",
+        selector="img.hero",
+        element_key="img|hero|img",
+    )
+    page = PageResult(
+        url="http://localhost:4321/alt/missing",
+        url_key="http://localhost:4321/alt/missing",
+        status=200,
+        deterministic=[finding],
+        ai_candidates=[
+            AiCandidate(
+                check=CheckId.ALT_QUALITY,
+                selector="img.hero",
+                element_key="img|hero|img",
+                reason="generic alt",
+            )
+        ],
+    )
+    revived = PageResult.model_validate_json(page.model_dump_json())
+    assert revived.deterministic[0].rule_id == "image-alt"
+    assert revived.counts_by_severity()["serious"] == 1
+    assert revived.counts_by_severity()["critical"] == 0
+
+
+def test_scan_result_envelope() -> None:
+    from datetime import UTC, datetime
+
+    scan = ScanResult(
+        site_name="fixtures",
+        base_url="http://localhost:4321",
+        started_at=datetime.now(UTC),
+    )
+    assert scan.schema_version == 1
+    assert scan.total_findings() == 0
+    assert scan.counts_by_severity() == {
+        "critical": 0,
+        "serious": 0,
+        "moderate": 0,
+        "minor": 0,
+    }

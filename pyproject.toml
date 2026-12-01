@@ -1,0 +1,77 @@
+[project]
+name = "accessvision"
+version = "0.1.0"
+description = "Deterministic-first AI website accessibility auditor"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "typer>=0.15",
+    "rich>=13.9",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0.36",
+    "alembic>=1.14",
+    "psycopg[binary]>=3.2",
+    "asyncpg>=0.30",
+    "playwright>=1.49",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[project.scripts]
+accessvision = "accessvision.cli.app:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/accessvision"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
+markers = [
+    "c00: checkpoint 00 - skeleton",
+    "c01: checkpoint 01 - fixture site",
+    "c02: checkpoint 02 - playwright + axe single page",
+    "c03: checkpoint 03 - accessible name, headings, target size",
+    "c04: checkpoint 04 - keyboard walk + focus candidates",
+    "c05: checkpoint 05 - crawler",
+    "c06: checkpoint 06 - persistence, fingerprints, diff",
+    "c07: checkpoint 07 - html report + self audit",
+    "c08: checkpoint 08 - gemini single candidate judge",
+    "c09: checkpoint 09 - langgraph alt graph",
+    "c10: checkpoint 10 - human review loop",
+    "c11: checkpoint 11 - streamlit dashboard",
+    "c12: checkpoint 12 - ci gate + baseline",
+    "c13: checkpoint 13 - eval harness + synthetic corpus",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+# typer's documented idiom is Option(...) in the signature; B008 is a false positive here.
+"src/accessvision/cli/*" = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src/accessvision/core", "src/accessvision/config.py"]
+warn_unused_ignores = true

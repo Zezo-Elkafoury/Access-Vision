@@ -1,0 +1,31 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# local env + secrets
+.env
+.env.local
+
+# tool output
+.accessvision/
+out/
+artifacts/
+
+# playwright
+test-results/
+playwright-report/
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

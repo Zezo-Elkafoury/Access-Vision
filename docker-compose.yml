@@ -1,0 +1,23 @@
+name: accessvision
+
+services:
+  db:
+    image: postgres:16
+    container_name: accessvision-db
+    environment:
+      POSTGRES_USER: accessvision
+      POSTGRES_PASSWORD: accessvision
+      POSTGRES_DB: accessvision
+    # 5433 on the host so it cannot collide with a locally installed Postgres.
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accessvision -d accessvision"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
