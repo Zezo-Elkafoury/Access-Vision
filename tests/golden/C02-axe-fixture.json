@@ -1,0 +1,186 @@
+{
+  "axe_version": "4.14.1",
+  "routes": {
+    "/": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/alt/adequate-control": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/alt/complex-chart": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/alt/decorative-correct": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/alt/filename": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/alt/generic": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/alt/missing": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": [
+        {
+          "element_key": "path:html > body > main > img.hero",
+          "rule_id": "image-alt",
+          "selector": "html > body > main > img.hero",
+          "severity": "critical",
+          "wcag": [
+            "1.1.1"
+          ]
+        }
+      ]
+    },
+    "/alt/text-in-image": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/aria/hidden-focusable": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": [
+        {
+          "element_key": "role:div|this panel is hidden from screen readers. dismiss notice",
+          "rule_id": "aria-hidden-focus",
+          "selector": "html > body > main > div.card",
+          "severity": "serious",
+          "wcag": [
+            "4.1.2"
+          ]
+        }
+      ]
+    },
+    "/contrast/control": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/contrast/nontext-icon": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/contrast/text-low": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": [
+        {
+          "element_key": "role:p|this paragraph is readable to many people and effectively invisible to others. s",
+          "rule_id": "color-contrast",
+          "selector": "html > body > main > p.low-contrast:nth-of-type(1)",
+          "severity": "serious",
+          "wcag": [
+            "1.4.3"
+          ]
+        }
+      ]
+    },
+    "/forms/control": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/forms/label-mismatch": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/forms/unlabeled": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": [
+        {
+          "element_key": "id:email",
+          "rule_id": "label",
+          "selector": "#email",
+          "severity": "critical",
+          "wcag": [
+            "4.1.2"
+          ]
+        }
+      ]
+    },
+    "/keyboard/control": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/keyboard/focus-invisible": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/keyboard/focus-trap": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/keyboard/unreachable": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/names/click-here": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/names/control": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/names/empty-link": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": [
+        {
+          "element_key": "id:icon-only-link",
+          "rule_id": "link-name",
+          "selector": "#icon-only-link",
+          "severity": "serious",
+          "wcag": [
+            "2.4.4",
+            "4.1.2"
+          ]
+        }
+      ]
+    },
+    "/order/control": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/order/visual-reorder": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/target/control": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/target/too-small": {
+      "incomplete": 1,
+      "status": 200,
+      "violations": []
+    }
+  }
+}

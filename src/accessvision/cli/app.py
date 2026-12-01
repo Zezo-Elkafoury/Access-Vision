@@ -9,6 +9,7 @@ from accessvision import __version__
 from accessvision.cli import db as db_cli
 from accessvision.cli import doctor as doctor_cli
 from accessvision.cli import fixtures as fixtures_cli
+from accessvision.cli import page as page_cli
 from accessvision.cli import stubs
 
 console = Console()
@@ -28,6 +29,7 @@ app = typer.Typer(
 
 app.add_typer(db_cli.app, name="db")
 app.add_typer(fixtures_cli.app, name="fixtures")
+page_cli.register(app)
 
 
 @app.callback(invoke_without_command=True)

@@ -37,9 +37,10 @@ def test_help_lists_every_pipeline_stage() -> None:
 
 
 def test_unbuilt_stage_exits_three_with_checkpoint_name() -> None:
-    result = runner.invoke(app, ["page", "http://localhost:4321/"])
+    # eval is the last checkpoint to be built, so this stays true longest.
+    result = runner.invoke(app, ["eval"])
     assert result.exit_code == 3
-    assert "C02" in result.output
+    assert "C13" in result.output
 
 
 def test_settings_defaults() -> None:

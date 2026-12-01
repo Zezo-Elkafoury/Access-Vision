@@ -1,0 +1,2 @@
+# name            sha256                                                            version  source
+axe.min.js        29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c  4.14.1   https://cdn.jsdelivr.net/npm/axe-core@4.14.1/axe.min.js

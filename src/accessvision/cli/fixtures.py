@@ -40,7 +40,13 @@ def serve(
     try:
         serve_blocking(host=host, port=port)
     except OSError as exc:
-        console.print(f"[red]Could not bind {host}:{port}[/] - {exc}")
+        console.print(f"[red]Could not bind {host}:{port}[/] - {exc.strerror or exc}")
+        console.print(
+            "Another server may still be listening. Find it with:\n"
+            f"  [bold]Get-NetTCPConnection -LocalPort {port} -State Listen "
+            "| Select-Object OwningProcess[/]\n"
+            "Or serve on a different port with [bold]--port[/]."
+        )
         raise typer.Exit(2) from None
     except KeyboardInterrupt:
         console.print("\nStopped.")

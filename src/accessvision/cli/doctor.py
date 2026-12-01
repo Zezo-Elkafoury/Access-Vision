@@ -14,6 +14,7 @@ from rich.console import Console
 from rich.table import Table
 
 from accessvision import __version__
+from accessvision.checks import vendor
 from accessvision.config import Settings, get_settings
 from accessvision.core.paths import project_root
 from accessvision.db import engine as db_engine
@@ -134,6 +135,19 @@ def _check_chromium() -> CheckResult:
     return CheckResult("Chromium", "ok", builds[-1])
 
 
+def _check_axe() -> CheckResult:
+    problems = vendor.verify_all()
+    if problems:
+        return CheckResult(
+            "axe-core",
+            "fail",
+            problems[0],
+            "restore the pinned build listed in src/accessvision/checks/vendor/CHECKSUMS.txt",
+            required=True,
+        )
+    return CheckResult("axe-core", "ok", f"{vendor.asset('axe.min.js').version} (checksum ok)")
+
+
 def _check_gemini(settings: Settings) -> CheckResult:
     if settings.has_gemini_key:
         return CheckResult("Gemini key", "ok", "GEMINI_API_KEY set")
@@ -161,6 +175,7 @@ def run_checks(settings: Settings | None = None) -> list[CheckResult]:
         _check_compose(),
         _check_postgres(s),
         _check_chromium(),
+        _check_axe(),
         _check_gemini(s),
     ]
 

@@ -57,6 +57,33 @@ ci        diff vs baseline            -> annotations, exit code
 Adapters are injected, which is why `accessvision page` runs with no database
 and no API key.
 
+## The browser contract
+
+A scan is only comparable to the previous scan if the page renders the same way
+twice. The browser is therefore configured, never defaulted:
+
+- fixed viewport (1280x720), `device_scale_factor=1`, locale `en-US`, timezone
+  `UTC`, `color_scheme=light`, `reduced_motion=reduce`
+- an injected stylesheet that zeroes animation and transition durations and
+  hides the caret
+- `document.fonts.ready` before measuring, because fallback fonts change metrics
+- an explicit settle: resolve when the document stops mutating for 500 ms, with
+  a hard cap so a spinner cannot hang a scan. `settle="cap"` marks the page
+  `unstable` instead of silently reporting stale findings.
+
+Selectors and element keys are computed inside the page (`window.__av`), because
+only the page knows about shadow roots and layout. Generated ids (`:r3:`,
+`mui-1234`, hex hashes) are rejected as unstable so the next scan does not think
+every issue is new.
+
+## Vendored assets
+
+`axe-core` and, from C03, `dom-accessibility-api` are vendored: there is no
+Python axe, and no Python implementation of the accessible-name algorithm. Both
+are version-pinned and SHA-256 checked on load (`checks/vendor/CHECKSUMS.txt`).
+A mismatch raises `VendorIntegrityError` rather than running unverified
+JavaScript. Nothing is fetched at runtime.
+
 ## Artifacts
 
 Every stage boundary is a JSON document with a `schema_version`:

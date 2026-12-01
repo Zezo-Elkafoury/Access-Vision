@@ -128,6 +128,10 @@ class PageResult(BaseModel):
     deterministic: list[Finding] = Field(default_factory=list)
     ai_candidates: list[AiCandidate] = Field(default_factory=list)
     timings: PageTimings = Field(default_factory=PageTimings)
+    # axe results that need human review rather than reporting. Counted, not
+    # reported, so they never pollute precision.
+    axe_incomplete: int = 0
+    tool_versions: dict[str, str] = Field(default_factory=dict)
     error: str | None = None
     unstable: bool = False
 

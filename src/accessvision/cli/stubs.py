@@ -28,22 +28,6 @@ def _pending(command: str, checkpoint: str, note: str = "") -> NoReturn:
 
 
 def register(app: typer.Typer) -> None:
-    # ---- C02 ---------------------------------------------------------------
-    @app.command()
-    def page(
-        url: str = typer.Argument(..., help="URL to audit"),
-        out: Path = typer.Option(Path("out/page.json"), "--out", help="Write PageResult JSON here"),
-        checks: str = typer.Option(
-            "axe", "--checks", help="Comma-separated: axe,names,headings,target-size"
-        ),
-        as_json: bool = typer.Option(
-            False, "--print", help="Print findings table instead of only writing JSON"
-        ),
-    ) -> None:
-        """Audit a single page. No database, no AI."""
-        _ = (url, out, checks, as_json)
-        _pending("page", "C02")
-
     # ---- C04 ---------------------------------------------------------------
     @app.command()
     def keyboard(

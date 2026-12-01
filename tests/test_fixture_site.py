@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import threading
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
 
 import pytest
 
@@ -19,7 +17,6 @@ from accessvision.fixtures.ground_truth import (
     stats,
     verify,
 )
-from accessvision.fixtures.site import make_server
 
 pytestmark = pytest.mark.c01
 
@@ -116,20 +113,6 @@ def test_resolve_route_rejects_unknown_and_traversal(url: str) -> None:
 # --------------------------------------------------------------------------
 # The server
 # --------------------------------------------------------------------------
-
-
-@pytest.fixture()
-def server_url() -> Iterator[str]:
-    server = make_server(port=0)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    host, port = server.server_address[:2]
-    try:
-        yield f"http://{host}:{port}"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
 
 
 def _get(url: str) -> tuple[int, str, str]:

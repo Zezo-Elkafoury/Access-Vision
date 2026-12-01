@@ -13,7 +13,7 @@ See `docs/checkpoints/` for what is done and how to test it.
 |------|------|-------|
 | C00 | Skeleton, CLI, doctor, DB config | done |
 | C01 | Fixture site + ground truth | done |
-| C02 | Playwright + axe, single page | pending |
+| C02 | Playwright + axe, single page | done |
 | C03 | Accessible name, headings, target size | pending |
 | C04 | Keyboard walk + focus candidates | pending |
 | C05 | Crawler | pending |
@@ -32,6 +32,8 @@ See `docs/checkpoints/` for what is done and how to test it.
 uv sync
 uv run playwright install chromium
 uv run accessvision doctor
+uv run accessvision fixtures serve --open   # the deliberately broken test site
+uv run accessvision page http://localhost:4321/alt/missing
 ```
 
 ## The pipeline
@@ -54,6 +56,8 @@ page --> crawl --> persist --> diff --> report --> gate
 
 ## Documentation
 
-- `docs/checkpoints/C00.md` - this checkpoint, and how to verify it
-- `docs/architecture.md` - (C02+) how the pieces fit together
-- `docs/limits.md` - (C07+) what automated auditing cannot do
+- `docs/checkpoints/C00.md` - skeleton and CLI surface
+- `docs/checkpoints/C01.md` - fixture site and ground truth
+- `docs/checkpoints/C02.md` - Playwright, axe, one page
+- `docs/architecture.md` - how the pieces fit together
+- `docs/limits.md` - what automated auditing cannot do
