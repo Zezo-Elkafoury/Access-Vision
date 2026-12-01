@@ -90,9 +90,9 @@ def register(app: typer.Typer) -> None:
             Path("out/page.json"), "--out", help="Where to write PageResult JSON"
         ),
         checks: str = typer.Option(
-            "axe,names,headings,target-size",
+            "axe,names,headings,target-size,keyboard",
             "--checks",
-            help="Comma-separated: axe,names,headings,target-size",
+            help="Comma-separated: axe,names,headings,target-size,keyboard",
         ),
         as_json: bool = typer.Option(False, "--json", help="Print JSON instead of a table"),
         write: bool = typer.Option(True, "--write/--no-write", help="Write the JSON artefact"),

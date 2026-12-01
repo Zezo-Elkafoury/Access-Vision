@@ -14,7 +14,7 @@ from pathlib import Path
 
 from playwright.async_api import Page
 
-from accessvision.checks import axe, headings, names, target_size
+from accessvision.checks import axe, headings, keyboard, names, target_size
 from accessvision.core.schema import Finding, PageResult, PageTimings, Screenshots
 from accessvision.core.url import normalize_url
 from accessvision.crawler.browser import Browser, BrowserOptions
@@ -25,10 +25,17 @@ CUSTOM_CHECKS: dict[str, CheckRunner] = {
     "names": names.run,
     "headings": headings.run,
     "target-size": target_size.run,
+    "keyboard": keyboard.run,
 }
 
 SUPPORTED_CHECKS: frozenset[str] = frozenset({"axe", *CUSTOM_CHECKS})
-DEFAULT_CHECKS: tuple[str, ...] = ("axe", "names", "headings", "target-size")
+DEFAULT_CHECKS: tuple[str, ...] = (
+    "axe",
+    "names",
+    "headings",
+    "target-size",
+    "keyboard",
+)
 
 
 @dataclass(frozen=True)
