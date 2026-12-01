@@ -62,6 +62,58 @@ def unsupported(checks: tuple[str, ...]) -> list[str]:
     return [check for check in checks if check not in SUPPORTED_CHECKS]
 
 
+async def _run_checks(
+    loaded,
+    opts: AuditOptions,
+) -> PageResult:
+    """Run the requested checks on an already-loaded page.
+
+    Returns a ``PageResult`` with findings populated. The caller is responsible
+    for closing ``loaded.page``.
+    """
+    result = PageResult(
+        url=loaded.url,
+        url_key=normalize_url(loaded.url),
+        status=loaded.status,
+        duration_ms=loaded.duration_ms,
+        timings=PageTimings(load_ms=loaded.duration_ms),
+        unstable=loaded.settle == "cap",
+    )
+
+    if "axe" in opts.checks:
+        try:
+            axe_result = await axe.run(loaded.page)
+        except Exception as exc:
+            # One uncooperative page must not abort a whole crawl.
+            result.error = f"axe failed: {type(exc).__name__}: {exc}"
+            return result
+        result.deterministic.extend(axe_result.findings)
+        result.axe_incomplete = axe_result.incomplete
+        if axe_result.version:
+            result.tool_versions["axe"] = axe_result.version
+        result.timings.axe_ms = axe_result.duration_ms
+
+    custom_started = time.perf_counter()
+    for name, runner in CUSTOM_CHECKS.items():
+        if name not in opts.checks:
+            continue
+        try:
+            result.deterministic.extend(await runner(loaded.page))
+        except Exception as exc:
+            result.error = f"{name} failed: {type(exc).__name__}: {exc}"
+            return result
+    result.timings.custom_ms = int((time.perf_counter() - custom_started) * 1000)
+
+    # Severity first, then a stable tie-break, so the table and the artefact
+    # agree no matter which check produced a finding.
+    result.deterministic.sort(
+        key=lambda finding: (finding.severity.rank, finding.rule_id, finding.selector)
+    )
+
+    result.duration_ms = loaded.duration_ms + result.timings.axe_ms + result.timings.custom_ms
+    return result
+
+
 async def audit_page(
     url: str,
     options: AuditOptions | None = None,
@@ -84,52 +136,10 @@ async def audit_page(
             return PageResult(url=url, url_key=url_key, error=f"{type(exc).__name__}: {exc}")
 
         try:
-            result = PageResult(
-                url=loaded.url,
-                url_key=url_key,
-                status=loaded.status,
-                duration_ms=loaded.duration_ms,
-                timings=PageTimings(load_ms=loaded.duration_ms),
-                unstable=loaded.settle == "cap",
-            )
-
-            if "axe" in opts.checks:
-                try:
-                    axe_result = await axe.run(loaded.page)
-                except Exception as exc:
-                    # One uncooperative page must not abort a whole crawl.
-                    result.error = f"axe failed: {type(exc).__name__}: {exc}"
-                    return result
-                result.deterministic.extend(axe_result.findings)
-                result.axe_incomplete = axe_result.incomplete
-                if axe_result.version:
-                    result.tool_versions["axe"] = axe_result.version
-                result.timings.axe_ms = axe_result.duration_ms
-
-            custom_started = time.perf_counter()
-            for name, runner in CUSTOM_CHECKS.items():
-                if name not in opts.checks:
-                    continue
-                try:
-                    result.deterministic.extend(await runner(loaded.page))
-                except Exception as exc:
-                    result.error = f"{name} failed: {type(exc).__name__}: {exc}"
-                    return result
-            result.timings.custom_ms = int((time.perf_counter() - custom_started) * 1000)
-
-            # Severity first, then a stable tie-break, so the table and the
-            # artefact agree no matter which check produced a finding.
-            result.deterministic.sort(
-                key=lambda finding: (finding.severity.rank, finding.rule_id, finding.selector)
-            )
-
+            result = await _run_checks(loaded, opts)
             if opts.screenshot is not None:
                 await active.screenshot(loaded.page, opts.screenshot)
                 result.screenshots = Screenshots(full_page=str(opts.screenshot))
-
-            result.duration_ms = (
-                loaded.duration_ms + result.timings.axe_ms + result.timings.custom_ms
-            )
             return result
         finally:
             await loaded.close()

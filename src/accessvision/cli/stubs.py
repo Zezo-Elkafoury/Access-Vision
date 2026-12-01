@@ -42,18 +42,7 @@ def register(app: typer.Typer) -> None:
         _pending("keyboard", "C04")
 
     # ---- C05 ---------------------------------------------------------------
-    @app.command()
-    def crawl(
-        site: Path = typer.Option(
-            Path("fixtures/marketing.json"), "--site", help="Site config JSON"
-        ),
-        max_pages: int = typer.Option(50, "--max-pages"),
-        out: Path = typer.Option(Path("out/scan.json"), "--out"),
-        print_tree: bool = typer.Option(False, "--print-tree"),
-    ) -> None:
-        """Crawl many pages and emit one scan artifact."""
-        _ = (site, max_pages, out, print_tree)
-        _pending("crawl", "C05")
+    # crawl is implemented in cli/crawl.py (C05). Stub removed.
 
     # ---- C06 ---------------------------------------------------------------
     @app.command()
