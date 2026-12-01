@@ -1,9 +1,15 @@
 """Vendored third-party assets, pinned by SHA-256.
 
-axe-core is the only JavaScript that ships with this project. There is no
-Python port of it, and no Python library implements the accessible-name
-algorithm correctly, so both are vendored deliberately, version-pinned, and
-verified on load. Nothing here is fetched at runtime.
+Two JavaScript bundles ship with this project, both deliberately:
+
+- `axe-core` - there is no Python port, and reproducing its rule engine would
+  mean reimplementing years of edge cases.
+- `dom-accessibility-api` - there is no Python implementation of the
+  accessible-name algorithm, and an approximate one produces wrong findings on
+  ordinary markup (``aria-labelledby``, ``<label>``, CSS hidden content).
+
+Both are version-pinned, checked on load, and rebuilt only by
+``scripts/vendor-js.ps1``. Nothing is fetched at runtime.
 """
 
 from __future__ import annotations

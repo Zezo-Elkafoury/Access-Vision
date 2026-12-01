@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from pathlib import Path
 
 import typer
@@ -10,7 +11,13 @@ from rich.console import Console
 from rich.table import Table
 
 from accessvision.core.schema import PageResult
-from accessvision.scan.page import AuditOptions, audit_page, unsupported
+from accessvision.scan.page import (
+    DEFAULT_CHECKS,
+    SUPPORTED_CHECKS,
+    AuditOptions,
+    audit_page,
+    unsupported,
+)
 
 console = Console()
 
@@ -30,9 +37,11 @@ def _render(result: PageResult) -> None:
         console.print(f"[red]Could not load {result.url}[/]\n{result.error}")
         return
 
+    by_source = Counter(finding.source.value for finding in result.deterministic)
+    mixed = ", ".join(f"{count} {source}" for source, count in sorted(by_source.items()))
     console.print(
         f"[bold]{result.url}[/]  \u00b7  {result.status}  \u00b7  {result.duration_ms} ms  "
-        f"\u00b7  {len(result.deterministic)} finding(s)"
+        f"\u00b7  {len(result.deterministic)} finding(s)" + (f" ({mixed})" if by_source else "")
     )
     if result.axe_incomplete:
         console.print(
@@ -43,11 +52,12 @@ def _render(result: PageResult) -> None:
         console.print("[yellow]Page never settled; findings may be incomplete.[/]")
 
     if not result.deterministic:
-        console.print("[green]No WCAG 2.2 A/AA violations found by axe.[/]")
+        console.print("[green]No WCAG 2.2 A/AA violations found.[/]")
         return
 
     table = Table(show_lines=False, pad_edge=False)
     table.add_column("Severity", style="bold", no_wrap=True)
+    table.add_column("Src", no_wrap=True)
     table.add_column("Rule", no_wrap=True)
     table.add_column("WCAG", no_wrap=True)
     table.add_column("Element", overflow="fold")
@@ -59,9 +69,11 @@ def _render(result: PageResult) -> None:
         "moderate": "cyan",
         "minor": "dim",
     }
+    source_style = {"axe": "magenta", "custom": "blue", "ai": "green"}
     for finding in result.deterministic:
         table.add_row(
             f"[{colours[finding.severity.value]}]{finding.severity.value}[/]",
+            f"[{source_style.get(finding.source.value, '')}]{finding.source.value}[/]",
             finding.rule_id,
             ", ".join(finding.wcag) or "-",
             finding.selector or "-",
@@ -77,7 +89,11 @@ def register(app: typer.Typer) -> None:
         out: Path = typer.Option(
             Path("out/page.json"), "--out", help="Where to write PageResult JSON"
         ),
-        checks: str = typer.Option("axe", "--checks", help="Comma-separated checks (axe)"),
+        checks: str = typer.Option(
+            "axe,names,headings,target-size",
+            "--checks",
+            help="Comma-separated: axe,names,headings,target-size",
+        ),
         as_json: bool = typer.Option(False, "--json", help="Print JSON instead of a table"),
         write: bool = typer.Option(True, "--write/--no-write", help="Write the JSON artefact"),
         screenshot: Path | None = typer.Option(
@@ -94,16 +110,19 @@ def register(app: typer.Typer) -> None:
                 "(for example `accessvision fixtures serve`)."
             )
         requested = tuple(part.strip() for part in checks.split(",") if part.strip())
-        skipped = unsupported(requested)
-        if skipped:
+        unknown = unsupported(requested)
+        if unknown:
             console.print(
-                f"[yellow]Not implemented yet: {', '.join(skipped)}[/] "
-                "(C03 adds accessible name, headings and target size). Running axe only."
+                f"[red]Unknown check(s): {', '.join(unknown)}[/]\n"
+                f"Known checks: {', '.join(sorted(SUPPORTED_CHECKS))}"
             )
-        supported = tuple(check for check in requested if check not in skipped)
+            raise typer.Exit(2)
+        supported = (
+            tuple(check for check in requested if check in SUPPORTED_CHECKS) or DEFAULT_CHECKS
+        )
 
         options = AuditOptions(
-            checks=supported or ("axe",),
+            checks=supported,
             timeout_ms=max(1, timeout) * 1000,
             screenshot=screenshot,
         )

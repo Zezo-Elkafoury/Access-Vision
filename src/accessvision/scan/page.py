@@ -7,20 +7,33 @@ browser.
 
 from __future__ import annotations
 
+import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from accessvision.checks import axe
-from accessvision.core.schema import PageResult, PageTimings, Screenshots
+from playwright.async_api import Page
+
+from accessvision.checks import axe, headings, names, target_size
+from accessvision.core.schema import Finding, PageResult, PageTimings, Screenshots
 from accessvision.core.url import normalize_url
 from accessvision.crawler.browser import Browser, BrowserOptions
 
-SUPPORTED_CHECKS: frozenset[str] = frozenset({"axe"})
+CheckRunner = Callable[[Page], Awaitable[list[Finding]]]
+
+CUSTOM_CHECKS: dict[str, CheckRunner] = {
+    "names": names.run,
+    "headings": headings.run,
+    "target-size": target_size.run,
+}
+
+SUPPORTED_CHECKS: frozenset[str] = frozenset({"axe", *CUSTOM_CHECKS})
+DEFAULT_CHECKS: tuple[str, ...] = ("axe", "names", "headings", "target-size")
 
 
 @dataclass(frozen=True)
 class AuditOptions:
-    checks: tuple[str, ...] = ("axe",)
+    checks: tuple[str, ...] = DEFAULT_CHECKS
     timeout_ms: int = 20_000
     settle_quiet_ms: int = 500
     width: int = 1280
@@ -64,13 +77,12 @@ async def audit_page(
             return PageResult(url=url, url_key=url_key, error=f"{type(exc).__name__}: {exc}")
 
         try:
-            timings = PageTimings(load_ms=loaded.duration_ms)
             result = PageResult(
                 url=loaded.url,
                 url_key=url_key,
                 status=loaded.status,
                 duration_ms=loaded.duration_ms,
-                timings=timings,
+                timings=PageTimings(load_ms=loaded.duration_ms),
                 unstable=loaded.settle == "cap",
             )
 
@@ -87,11 +99,30 @@ async def audit_page(
                     result.tool_versions["axe"] = axe_result.version
                 result.timings.axe_ms = axe_result.duration_ms
 
+            custom_started = time.perf_counter()
+            for name, runner in CUSTOM_CHECKS.items():
+                if name not in opts.checks:
+                    continue
+                try:
+                    result.deterministic.extend(await runner(loaded.page))
+                except Exception as exc:
+                    result.error = f"{name} failed: {type(exc).__name__}: {exc}"
+                    return result
+            result.timings.custom_ms = int((time.perf_counter() - custom_started) * 1000)
+
+            # Severity first, then a stable tie-break, so the table and the
+            # artefact agree no matter which check produced a finding.
+            result.deterministic.sort(
+                key=lambda finding: (finding.severity.rank, finding.rule_id, finding.selector)
+            )
+
             if opts.screenshot is not None:
                 await active.screenshot(loaded.page, opts.screenshot)
                 result.screenshots = Screenshots(full_page=str(opts.screenshot))
 
-            result.duration_ms = loaded.duration_ms + result.timings.axe_ms
+            result.duration_ms = (
+                loaded.duration_ms + result.timings.axe_ms + result.timings.custom_ms
+            )
             return result
         finally:
             await loaded.close()

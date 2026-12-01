@@ -48,9 +48,19 @@ _HELPERS = """
         || el.getAttribute("data-qa");
     },
 
-    // Approximate accessible name. C03 replaces this with the real
-    // dom-accessibility-api implementation; the order of precedence matches it.
+    // Approximate accessible name, used only when the spec implementation is
+    // unavailable. The vendored dom-accessibility-api bundle is injected into
+    // every context, so in practice this fallback is for debugging.
     name(el) {
+      const api = window.DomAccessibilityAPI;
+      if (api && typeof api.computeAccessibleName === "function") {
+        try {
+          const value = (api.computeAccessibleName(el) || "").trim();
+          if (value) return value.replace(/\\s+/g, " ").slice(0, 80);
+        } catch (error) {
+          // fall through to the approximation
+        }
+      }
       const label = (el.getAttribute("aria-label") || "").trim();
       if (label) return label;
       const labelledBy = el.getAttribute("aria-labelledby");

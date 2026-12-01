@@ -41,6 +41,8 @@ SETTLE_MS = 150
 
 
 def _normalise(result: PageResult) -> dict[str, Any]:
+    """Axe findings only. Custom checks (C03) also contribute to deterministic,
+    but this golden file pins axe output, so non-axe findings are excluded."""
     findings = sorted(
         (
             {
@@ -51,6 +53,7 @@ def _normalise(result: PageResult) -> dict[str, Any]:
                 "element_key": finding.element_key,
             }
             for finding in result.deterministic
+            if finding.source.value == "axe"
         ),
         key=lambda item: (item["rule_id"], item["selector"]),
     )
@@ -59,6 +62,11 @@ def _normalise(result: PageResult) -> dict[str, Any]:
         "incomplete": result.axe_incomplete,
         "violations": findings,
     }
+
+
+def _axe_only(result: PageResult) -> list[Any]:
+    """Findings produced by axe, excluding C03 custom checks."""
+    return [f for f in result.deterministic if f.source.value == "axe"]
 
 
 async def _sweep(base_url: str) -> dict[str, PageResult]:
@@ -322,18 +330,19 @@ def test_declared_axe_faults_are_found_exactly_once(sweep: dict[str, PageResult]
         axe_faults = [fault for fault in case.faults if fault.detector == "axe"]
 
         if not axe_faults:
-            assert result.deterministic == [], (
-                f"{case.route}: {len(result.deterministic)} unexpected axe finding(s) on a route "
+            assert _axe_only(result) == [], (
+                f"{case.route}: {len(_axe_only(result))} unexpected axe finding(s) on a route "
                 "with no axe-detector fault"
             )
             continue
 
-        assert len(result.deterministic) == len(axe_faults), (
+        axe_findings = _axe_only(result)
+        assert len(axe_findings) == len(axe_faults), (
             f"{case.route}: expected {len(axe_faults)} axe finding(s), "
-            f"got {len(result.deterministic)}: {[f.rule_id for f in result.deterministic]}"
+            f"got {len(axe_findings)}: {[f.rule_id for f in axe_findings]}"
         )
         expected_wcag = {criterion for fault in axe_faults for criterion in fault.wcag}
-        found_wcag = {criterion for finding in result.deterministic for criterion in finding.wcag}
+        found_wcag = {criterion for finding in axe_findings for criterion in finding.wcag}
         assert expected_wcag & found_wcag, (
             f"{case.route}: axe findings {sorted(found_wcag)} miss the declared criteria "
             f"{sorted(expected_wcag)}"
@@ -355,7 +364,7 @@ def test_controls_that_need_a_browser_are_out_of_scope_but_clean(
     for case in gt.routes:
         if any(fault.detector == "axe" for fault in case.faults):
             continue
-        assert sweep[case.route].deterministic == [], (
+        assert _axe_only(sweep[case.route]) == [], (
             f"{case.route} is labelled non-axe but axe reported findings; "
             "either the fixture leaks a second fault or the label is wrong"
         )

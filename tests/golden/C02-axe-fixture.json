@@ -116,6 +116,21 @@
         }
       ]
     },
+    "/headings/control": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/headings/empty-heading": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/headings/skipped-level": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
     "/keyboard/control": {
       "incomplete": 0,
       "status": 200,
@@ -142,6 +157,11 @@
       "violations": []
     },
     "/names/control": {
+      "incomplete": 0,
+      "status": 200,
+      "violations": []
+    },
+    "/names/duplicate": {
       "incomplete": 0,
       "status": 200,
       "violations": []

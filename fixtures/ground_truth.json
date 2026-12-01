@@ -409,6 +409,79 @@
           "note": "No target size finding expected."
         }
       ]
+    },
+    {
+      "route": "/names/duplicate",
+      "title": "Two links named \"View pricing\"",
+      "purpose": "Each link has a name, so axe passes both. Read out of context, or listed by a screen reader, the two links are indistinguishable.",
+      "faults": [
+        {
+          "id": "names-duplicate-1",
+          "selector": "a.read-more",
+          "wcag": ["2.4.4"],
+          "detector": "custom",
+          "severity": "moderate",
+          "expected": "fail",
+          "note": "Several links share this name but lead to different pages."
+        },
+        {
+          "id": "names-duplicate-2",
+          "selector": "a.read-more",
+          "wcag": ["2.4.4"],
+          "detector": "custom",
+          "severity": "moderate",
+          "expected": "fail",
+          "note": "The second link with the same name, pointing elsewhere."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/headings/skipped-level",
+      "title": "Heading level skips from h1 to h3",
+      "purpose": "The document outline jumps two levels, so a screen reader user navigating by heading hears a section start inside a section that was never announced.",
+      "faults": [
+        {
+          "id": "headings-skipped-level-1",
+          "selector": "h3",
+          "wcag": ["1.3.1"],
+          "detector": "custom",
+          "severity": "serious",
+          "expected": "fail",
+          "note": "Heading level jumps more than one level deeper than the previous heading."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/headings/empty-heading",
+      "title": "Heading with no text",
+      "purpose": "The heading is a real heading element, but everything inside it is decorative, so its accessible name is empty.",
+      "faults": [
+        {
+          "id": "headings-empty-heading-1",
+          "selector": "h2",
+          "wcag": ["2.4.6"],
+          "detector": "custom",
+          "severity": "moderate",
+          "expected": "fail",
+          "note": "The heading's accessible name is empty."
+        }
+      ],
+      "controls": []
+    },
+    {
+      "route": "/headings/control",
+      "title": "Heading structure in order",
+      "purpose": "Control page. Levels increase one at a time and every heading has text.",
+      "faults": [],
+      "controls": [
+        {
+          "id": "headings-control-1",
+          "selector": "h1",
+          "note": "No heading finding expected."
+        }
+      ]
     }
   ]
 }

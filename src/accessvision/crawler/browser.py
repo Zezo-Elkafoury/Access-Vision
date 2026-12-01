@@ -17,6 +17,7 @@ from types import TracebackType
 
 import playwright.async_api as pw
 
+from accessvision.checks import vendor
 from accessvision.crawler.inpage import INIT_SCRIPT, SETTLE_JS
 
 DEFAULT_TIMEOUT_MS = 20_000
@@ -79,6 +80,10 @@ class Browser:
             # script and the page would silently report zero findings.
             bypass_csp=True,
         )
+        # Accessible names must be spec-correct everywhere, including inside
+        # element keys, so the bundle is injected into every frame before any
+        # page script runs. Both scripts are checksum-verified on load.
+        await self._context.add_init_script(script=vendor.load("dom-accessibility-api.iife.js"))
         await self._context.add_init_script(script=INIT_SCRIPT)
 
     async def stop(self) -> None:
