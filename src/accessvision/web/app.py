@@ -1,0 +1,273 @@
+"""AccessVision Streamlit dashboard.
+
+Local-only Streamlit dashboard for browsing scan results and adjudicating
+AI findings. No hosted demo — runs entirely on the user's machine.
+
+Run with:
+
+    uv run accessvision web --port 8501
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import streamlit as st
+
+from accessvision.cli.review import _thread_id_from_finding
+from accessvision.core.schema import ScanResult
+from accessvision.review.store import ReviewStore
+from accessvision.review.threads import ReviewThread, ThreadStatus
+from accessvision.web.app_core import (
+    counts_by_severity,
+    counts_by_source,
+    load_scan,
+    severity_badge,
+    source_badge,
+    wcag_criteria,
+)
+
+STORE_DIR = Path(".accessvision")
+THREADS_FILE = STORE_DIR / "review_threads.json"
+
+
+def _render_severity_badge(severity: str) -> str:
+    return severity_badge(severity)
+
+
+def _render_source_badge(source: str) -> str:
+    return source_badge(source)
+
+
+def main() -> None:
+    """Main dashboard entry point. Called by Streamlit."""
+    st.set_page_config(
+        page_title="AccessVision — Accessibility Dashboard",
+        page_icon="\U0001f6ab",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
+
+    st.title("AccessVision — Accessibility Dashboard")
+
+    # ------------------------------------------------------------------
+    # Sidebar: file selection
+    # ------------------------------------------------------------------
+
+    st.sidebar.title("AccessVision")
+    st.sidebar.caption("Deterministic-first accessibility auditor")
+
+    st.sidebar.header("Scan artefact")
+    scan_path_str = st.sidebar.text_input(
+        "Scan JSON path",
+        value="out/scan.json",
+        help="Path to scan.json produced by `accessvision crawl`",
+    )
+
+    if st.sidebar.button("Load scan", type="primary", use_container_width=True):
+        st.session_state["scan_path"] = scan_path_str
+        st.session_state["scan"] = None
+        st.session_state["store"] = ReviewStore()
+
+    scan_path = Path(st.session_state.get("scan_path", scan_path_str))
+    if "scan" not in st.session_state:
+        st.session_state["scan"] = None
+    if "store" not in st.session_state:
+        st.session_state["store"] = ReviewStore()
+
+    store: ReviewStore = st.session_state["store"]
+
+    # ------------------------------------------------------------------
+    # Load scan
+    # ------------------------------------------------------------------
+
+    scan: ScanResult | None = st.session_state["scan"]
+
+    if scan is None:
+        scan = load_scan(scan_path)
+        if scan is not None:
+            st.session_state["scan"] = scan
+            # Import AI findings from the scan as review threads
+            imported = 0
+            existing_ids = {t.thread_id for t in store.list_all()}
+            for page in scan.pages:
+                for finding in page.ai_findings:
+                    thread_id = _thread_id_from_finding(
+                        page_url=page.url,
+                        finding=finding.model_dump(mode="json"),
+                    )
+                    if thread_id not in existing_ids:
+                        thread = ReviewThread.from_ai_finding(
+                            thread_id=thread_id,
+                            page_url=page.url,
+                            finding=finding.model_dump(mode="json"),
+                        )
+                        store.add(thread)
+                        imported += 1
+            if imported:
+                st.sidebar.success(f"Imported {imported} new AI finding(s) for review")
+
+    if scan is None:
+        st.info("Load a scan.json artefact to get started.")
+        st.sidebar.info(
+            "Example: `uv run accessvision crawl http://localhost:4321/ --out out/scan.json`"
+        )
+        st.stop()
+
+    # ------------------------------------------------------------------
+    # Summary
+    # ------------------------------------------------------------------
+
+    total_pages = len(scan.pages)
+    total_findings = scan.total_findings()
+    errored_pages = scan.errored_pages
+    deferred = scan.deferred_candidates
+
+    sev_counts = counts_by_severity(scan)
+    src_counts = counts_by_source(scan)
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Pages audited", total_pages)
+    c2.metric("Total findings", total_findings)
+    c3.metric("Errored pages", errored_pages)
+    c4.metric("AI deferred", deferred)
+
+    st.divider()
+
+    # Severity breakdown
+    st.subheader("Findings by severity")
+    sev_cols = st.columns(len(sev_counts))
+    for i, (sev, count) in enumerate(sorted(sev_counts.items())):
+        sev_cols[i].metric(
+            sev.capitalize(),
+            count,
+            help=f"{count} finding(s) at {sev} severity",
+        )
+
+    st.subheader("Findings by source")
+    src_cols = st.columns(len(src_counts))
+    for i, (src, count) in enumerate(sorted(src_counts.items())):
+        src_cols[i].metric(
+            src.capitalize(),
+            count,
+            help=f"{count} finding(s) from {src}",
+        )
+
+    st.divider()
+
+    # ------------------------------------------------------------------
+    # WCAG criteria exercised
+    # ------------------------------------------------------------------
+
+    criteria = wcag_criteria(scan)
+    if criteria:
+        st.subheader("WCAG criteria exercised")
+        wcag_cols = st.columns(min(len(criteria), 6))
+        for i, crit in enumerate(sorted(criteria)):
+            wcag_cols[i % len(wcag_cols)].metric(crit, "1")
+
+    st.divider()
+
+    # --------------------------------------------------------------------------
+    # Per-page findings
+    # --------------------------------------------------------------------------
+
+    st.subheader("Findings by page")
+
+    for page in scan.pages:
+        page_findings = list(page.deterministic) + list(page.ai_findings)
+        if not page_findings and not page.error:
+            continue
+
+        with st.expander(
+            f"{page.url} — {len(page_findings)} finding(s)"
+            + (f" · {page.status}" if page.status else "")
+            + (f" · {page.duration_ms} ms" if page.duration_ms else ""),
+            expanded=False,
+        ):
+            if page.error:
+                st.error(f"Load error: {page.error}")
+
+            if not page_findings:
+                st.caption("No WCAG 2.2 A/AA violations found.")
+                continue
+
+            for f in page_findings:
+                col1, col2, col3, col4 = st.columns([2, 2, 3, 5])
+                col1.markdown(severity_badge(f.severity.value), unsafe_allow_html=True)
+                col2.markdown(source_badge(f.source.value), unsafe_allow_html=True)
+                col3.markdown(f"**{f.rule_id}** - {', '.join(f.wcag) if f.wcag else '-'}")
+                col4.markdown(f"{f.selector or '-'} . {f.title}")
+
+                if f.dom_snippet:
+                    st.caption(f.dom_snippet)
+                if f.raw:
+                    with st.popover("Details", use_container_width=True):
+                        st.json(f.raw)
+
+    st.divider()
+
+    # --------------------------------------------------------------------------
+    # AI findings pending review
+    # --------------------------------------------------------------------------
+
+    st.subheader("AI findings — human review")
+
+    pending = store.list_pending()
+    if not pending:
+        st.success("No AI findings pending review. All clear!")
+    else:
+        st.write(f"{len(pending)} AI finding(s) awaiting your adjudication.")
+
+        for thread in pending:
+            with st.container(border=True):
+                col1, col2 = st.columns([4, 1])
+                col1.markdown(f"**{thread.check}** — `{thread.selector}`")
+                col1.caption(
+                    f"{thread.page_url} · {thread.severity.value} · "
+                    f"confidence {thread.confidence:.2f}"
+                )
+                col1.markdown(thread.reasoning)
+
+                col2.markdown(source_badge("ai"), unsafe_allow_html=True)
+
+                btn_col1, btn_col2 = st.columns(2)
+                if btn_col1.button(
+                    "Accept",
+                    key=f"accept-{thread.thread_id}",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    thread.accept()
+                    store.update(thread)
+                    st.rerun()
+                if btn_col2.button(
+                    "Reject",
+                    key=f"reject-{thread.thread_id}",
+                    use_container_width=True,
+                ):
+                    thread.reject(reason="Rejected via dashboard")
+                    store.update(thread)
+                    st.rerun()
+
+    st.divider()
+
+    # --------------------------------------------------------------------------
+    # Review history
+    # --------------------------------------------------------------------------
+
+    all_threads = store.list_all()
+    resolved = [t for t in all_threads if t.status != ThreadStatus.PENDING]
+    if resolved:
+        st.subheader("Review history")
+        for t in resolved:
+            status_emoji = "✅" if t.status == ThreadStatus.ACCEPTED else "❌"
+            st.write(
+                f"{status_emoji} **{t.thread_id}** — {t.check} · {t.selector} · "
+                f"{t.status.value}"
+                + (f" · reason: {t.rejection_reason}" if t.rejection_reason else "")
+            )
+
+
+if __name__ == "__main__":
+    main()

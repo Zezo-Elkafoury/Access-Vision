@@ -17,6 +17,7 @@ from accessvision.cli import persist as persist_cli
 from accessvision.cli import report as report_cli
 from accessvision.cli import review as review_cli
 from accessvision.cli import stubs
+from accessvision.cli import web as web_cli
 
 console = Console()
 
@@ -42,6 +43,7 @@ report_cli.register(app)
 judge_alt_cli.register(app)
 app.add_typer(review_cli.app, name="review")
 app.add_typer(graph_cli.app, name="graph")
+web_cli.register(app)
 
 
 @app.callback(invoke_without_command=True)

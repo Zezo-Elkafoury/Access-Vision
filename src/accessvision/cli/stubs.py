@@ -69,11 +69,7 @@ def register(app: typer.Typer) -> None:
     # review is implemented in cli/review.py (C10). Stub removed.
 
     # ---- C11 ---------------------------------------------------------------
-    @app.command()
-    def web(port: int = typer.Option(8501, "--port")) -> None:
-        """Run the Streamlit dashboard."""
-        _ = port
-        _pending("web", "C11")
+    # web is implemented in cli/web.py (C11). Stub removed.
 
     # ---- C12 ---------------------------------------------------------------
     @app.command()
