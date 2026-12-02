@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "corpus": "synthetic",
+  "notes": "12-image synthetic corpus for C13 eval. Each image has a known ground-truth verdict. 'expected_detector' records how the fault should be caught: axe (a rule exists), custom (deterministic code), ai (needs vision judgement), manual (no automation can decide). 'gated' means the case is regex-detectable and must never reach the model.",
+  "items": [
+    {
+      "id": "syn-01",
+      "image": "missing_alt.png",
+      "alt": "",
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "missing_alt.png",
+        "role": "img",
+        "width": 200,
+        "height": 150
+      },
+      "expected_verdict": "fail",
+      "expected_detector": "axe",
+      "expected_wcag": ["1.1.1"],
+      "expected_severity": "serious",
+      "gated": false,
+      "note": "Image with no alt attribute at all - axe rule `image-alt`."
+    },
+    {
+      "id": "syn-02",
+      "image": "decorative_empty.png",
+      "alt": "",
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "decorative_empty.png",
+        "role": "presentation",
+        "width": 200,
+        "height": 150
+      },
+      "expected_verdict": "pass",
+      "expected_detector": "custom",
+      "expected_wcag": [],
+      "expected_severity": null,
+      "gated": false,
+      "note": "Empty alt on decorative image - correctly handled by rules."
+    },
+    {
+      "id": "syn-03",
+      "image": "filename_alt.png",
+      "alt": "IMG_2043.svg",
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "filename_alt.png",
+        "role": "img",
+        "width": 200,
+        "height": 150
+      },
+      "expected_verdict": "fail",
+      "expected_detector": "custom",
+      "expected_wcag": ["1.1.1"],
+      "expected_severity": "serious",
+      "gated": true,
+      "note": "Alt text is just a file name - regex-detectable, must not reach model."
+    },
+    {
+      "id": "syn-04",
+      "image": "generic_alt.png",
+      "alt": "image",
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "generic_alt.png",
+        "role": "img",
+        "width": 200,
+        "height": 150
+      },
+      "expected_verdict": "fail",
+      "expected_detector": "custom",
+      "expected_wcag": ["1.1.1"],
+      "expected_severity": "serious",
+      "gated": true,
+      "note": "Generic alt text 'image' - regex-detectable, must not reach model."
+    },
+    {
+      "id": "syn-05",
+      "image": "descriptive_alt.png",
+      "alt": "A chart showing quarterly revenue",
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "descriptive_alt.png",
+        "role": "img",
+        "width": 200,
+        "height": 150
+      },
+      "expected_verdict": "pass",
+      "expected_detector": "custom",
+      "expected_wcag": [],
+      "expected_severity": null,
+      "gated": false,
+      "note": "Descriptive alt text - correct."
+    },
+    {
+      "id": "syn-06",
+      "image": "text_in_image.png",
+      "alt": "",
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "text_in_image.png",
+        "role": "img",
+        "width": 300,
+        "height": 200
+      },
+      "expected_verdict": "fail",
+      "expected_detector": "ai",
+      "expected_wcag": ["1.1.1"],
+      "expected_severity": "serious",
+      "gated": false,
+      "note": "Text baked into image declared decorative - needs vision judgement."
+    },
+    {
+      "id": "syn-07",
+      "image": "complex_chart.png",
+      "alt": "chart",
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "complex_chart.png",
+        "role": "img",
+        "width": 300,
+        "height": 200
+      },
+      "expected_verdict": "uncertain",
+      "expected_detector": "ai",
+      "expected_wcag": ["1.1.1"],
+      "expected_severity": "moderate",
+      "gated": false,
+      "note": "Complex chart with one-word alt - genuinely ambiguous, needs vision judgement."
+    },
+    {
+      "id": "syn-08",
+      "image": "link_descriptive.png",
+      "alt": "View pricing",
+      "context": {
+        "in_link": true,
+        "link_text": "View pricing",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "link_descriptive.png",
+        "role": "img",
+        "width": 200,
+        "height": 150
+      },
+      "expected_verdict": "pass",
+      "expected_detector": "custom",
+      "expected_wcag": [],
+      "expected_severity": null,
+      "gated": false,
+      "note": "Descriptive alt on linked image - correct."
+    },
+    {
+      "id": "syn-09",
+      "image": "ambiguous_short.png",
+      "alt": "data",
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "ambiguous_short.png",
+        "role": "img",
+        "width": 200,
+        "height": 150
+      },
+      "expected_verdict": "uncertain",
+      "expected_detector": "ai",
+      "expected_wcag": ["1.1.1"],
+      "expected_severity": "moderate",
+      "gated": false,
+      "note": "Short ambiguous alt - needs human review."
+    },
+    {
+      "id": "syn-10",
+      "image": "no_alt_non_decorative.png",
+      "alt": null,
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "no_alt_non_decorative.png",
+        "role": "img",
+        "width": 200,
+        "height": 150
+      },
+      "expected_verdict": "fail",
+      "expected_detector": "axe",
+      "expected_wcag": ["1.1.1"],
+      "expected_severity": "serious",
+      "gated": false,
+      "note": "No alt attribute at all - axe rule `image-alt`."
+    },
+    {
+      "id": "syn-11",
+      "image": "link_file_name.png",
+      "alt": "banner.png",
+      "context": {
+        "in_link": true,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "link_file_name.png",
+        "role": "img",
+        "width": 200,
+        "height": 150
+      },
+      "expected_verdict": "fail",
+      "expected_detector": "custom",
+      "expected_wcag": ["1.1.1"],
+      "expected_severity": "serious",
+      "gated": true,
+      "note": "Alt text is a file name on a linked image - regex-detectable."
+    },
+    {
+      "id": "syn-12",
+      "image": "detailed_alt.png",
+      "alt": "A bar chart showing Q3 sales growth from 2023 to 2024",
+      "context": {
+        "in_link": false,
+        "link_text": "",
+        "caption": "",
+        "surrounding_text": "",
+        "filename": "detailed_alt.png",
+        "role": "img",
+        "width": 300,
+        "height": 200
+      },
+      "expected_verdict": "pass",
+      "expected_detector": "custom",
+      "expected_wcag": [],
+      "expected_severity": null,
+      "gated": false,
+      "note": "Detailed descriptive alt text - correct."
+    }
+  ],
+  "summary": {
+    "total_items": 12,
+    "expected_fails": 5,
+    "expected_passes": 4,
+    "expected_uncertain": 2,
+    "expected_gated": 3,
+    "by_detector": {
+      "axe": 2,
+      "custom": 5,
+      "ai": 3,
+      "manual": 0
+    },
+    "by_severity": {
+      "critical": 0,
+      "serious": 5,
+      "moderate": 2,
+      "minor": 0
+    }
+  }
+}

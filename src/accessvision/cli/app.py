@@ -10,6 +10,7 @@ from accessvision.cli import ci as ci_cli
 from accessvision.cli import crawl as crawl_cli
 from accessvision.cli import db as db_cli
 from accessvision.cli import doctor as doctor_cli
+from accessvision.cli import eval as eval_cli
 from accessvision.cli import fixtures as fixtures_cli
 from accessvision.cli import graph as graph_cli
 from accessvision.cli import judge_alt as judge_alt_cli
@@ -46,6 +47,7 @@ app.add_typer(review_cli.app, name="review")
 app.add_typer(graph_cli.app, name="graph")
 web_cli.register(app)
 ci_cli.register(app)
+eval_cli.register(app)
 
 
 @app.callback(invoke_without_command=True)

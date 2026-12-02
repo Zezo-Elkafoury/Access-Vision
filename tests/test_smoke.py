@@ -37,10 +37,10 @@ def test_help_lists_every_pipeline_stage() -> None:
 
 
 def test_unbuilt_stage_exits_three_with_checkpoint_name() -> None:
-    # eval is the last checkpoint to be built, so this stays true longest.
-    result = runner.invoke(app, ["eval"])
-    assert result.exit_code == 3
-    assert "C13" in result.output
+    # eval is now built (C13), so it runs instead of exiting 3.
+    result = runner.invoke(app, ["eval", "--help"])
+    assert result.exit_code == 0
+    assert "Measure detection against the labelled corpus" in result.output
 
 
 def test_settings_defaults() -> None:

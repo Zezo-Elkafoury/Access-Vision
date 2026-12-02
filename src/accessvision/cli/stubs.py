@@ -75,11 +75,4 @@ def register(app: typer.Typer) -> None:
     # ci is implemented in cli/ci.py (C12). Stub removed.
 
     # ---- C13 ---------------------------------------------------------------
-    @app.command("eval")
-    def eval_cmd(
-        corpus: str = typer.Option("fixture", "--corpus", help="fixture | synthetic"),
-        runs: int = typer.Option(1, "--runs"),
-    ) -> None:
-        """Measure detection against the labelled corpus."""
-        _ = (corpus, runs)
-        _pending("eval", "C13")
+    # eval is implemented in cli/eval.py (C13). Stub removed.
