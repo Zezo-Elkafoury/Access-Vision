@@ -63,19 +63,7 @@ def register(app: typer.Typer) -> None:
     # judge-alt is implemented in cli/judge_alt.py (C08). Stub removed.
 
     # ---- C09 ---------------------------------------------------------------
-    graph_app = typer.Typer(help="LangGraph adjudication graphs.", no_args_is_help=True)
-    app.add_typer(graph_app, name="graph")
-
-    @graph_app.command("alt")
-    def graph_alt(
-        candidates: Path = typer.Option(Path("out/scan.json"), "--candidates"),
-        provider: str = typer.Option("fake", "--provider", help="fake | gemini"),
-        trace: bool = typer.Option(False, "--trace", help="Print every node transition"),
-        ai_mode: str = typer.Option("on", "--ai-mode", help="on | degraded | offline"),
-    ) -> None:
-        """Run the alt-text graph over candidates."""
-        _ = (candidates, provider, trace, ai_mode)
-        _pending("graph alt", "C09")
+    # graph alt is implemented in cli/graph.py (C09). Stub removed.
 
     # ---- C10 ---------------------------------------------------------------
     review_app = typer.Typer(help="Human adjudication of AI findings.", no_args_is_help=True)

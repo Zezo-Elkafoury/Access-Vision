@@ -105,8 +105,6 @@ class VisionClient:
         alt: str,
         context: AltContext,
     ) -> JudgeResult:
-        alt_lower = alt.strip().lower()
-
         # Empty alt on a decorative image is correctly handled by rules.
         if not alt and context.role in ("presentation", ""):
             return JudgeResult(
