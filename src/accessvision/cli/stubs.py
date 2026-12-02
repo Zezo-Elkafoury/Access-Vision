@@ -57,15 +57,7 @@ def register(app: typer.Typer) -> None:
         _pending("diff", "C06")
 
     # ---- C07 ---------------------------------------------------------------
-    @app.command()
-    def report(
-        scan: int = typer.Option(..., "--scan"),
-        out: Path = typer.Option(Path("report.html"), "--out"),
-        open_report: bool = typer.Option(False, "--open"),
-    ) -> None:
-        """Render a self-contained, self-audited report."""
-        _ = (scan, out, open_report)
-        _pending("report", "C07")
+    # report is implemented in cli/report.py (C07). Stub removed.
 
     # ---- C08 ---------------------------------------------------------------
     @app.command("judge-alt")
