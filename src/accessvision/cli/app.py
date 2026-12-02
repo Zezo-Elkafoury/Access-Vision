@@ -15,6 +15,7 @@ from accessvision.cli import judge_alt as judge_alt_cli
 from accessvision.cli import page as page_cli
 from accessvision.cli import persist as persist_cli
 from accessvision.cli import report as report_cli
+from accessvision.cli import review as review_cli
 from accessvision.cli import stubs
 
 console = Console()
@@ -39,6 +40,7 @@ crawl_cli.register(app)
 persist_cli.register(app)
 report_cli.register(app)
 judge_alt_cli.register(app)
+app.add_typer(review_cli.app, name="review")
 app.add_typer(graph_cli.app, name="graph")
 
 

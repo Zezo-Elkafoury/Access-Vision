@@ -66,28 +66,7 @@ def register(app: typer.Typer) -> None:
     # graph alt is implemented in cli/graph.py (C09). Stub removed.
 
     # ---- C10 ---------------------------------------------------------------
-    review_app = typer.Typer(help="Human adjudication of AI findings.", no_args_is_help=True)
-    app.add_typer(review_app, name="review")
-
-    @review_app.command("list")
-    def review_list() -> None:
-        """List findings awaiting human review."""
-        _pending("review list", "C10")
-
-    @review_app.command("accept")
-    def review_accept(thread: str = typer.Argument(...)) -> None:
-        """Accept an AI finding and promote it to a canonical issue."""
-        _ = thread
-        _pending("review accept", "C10")
-
-    @review_app.command("reject")
-    def review_reject(
-        thread: str = typer.Argument(...),
-        reason: str = typer.Option("", "--reason"),
-    ) -> None:
-        """Reject an AI finding and record why."""
-        _ = (thread, reason)
-        _pending("review reject", "C10")
+    # review is implemented in cli/review.py (C10). Stub removed.
 
     # ---- C11 ---------------------------------------------------------------
     @app.command()
