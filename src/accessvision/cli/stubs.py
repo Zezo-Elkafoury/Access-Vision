@@ -45,13 +45,7 @@ def register(app: typer.Typer) -> None:
     # crawl is implemented in cli/crawl.py (C05). Stub removed.
 
     # ---- C06 ---------------------------------------------------------------
-    @app.command()
-    def persist(
-        artifact: Path = typer.Argument(..., help="scan.json to write into Postgres"),
-    ) -> None:
-        """Write a scan artifact into the database."""
-        _ = artifact
-        _pending("persist", "C06")
+    # persist is implemented in cli/persist.py (C06). Stub removed.
 
     @app.command()
     def diff(
