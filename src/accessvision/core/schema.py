@@ -117,6 +117,7 @@ class PageTimings(BaseModel):
     axe_ms: int = 0
     custom_ms: int = 0
     keyboard_ms: int = 0
+    ai_ms: int = 0
 
 
 class PageResult(BaseModel):
@@ -127,6 +128,7 @@ class PageResult(BaseModel):
     screenshots: Screenshots = Field(default_factory=Screenshots)
     deterministic: list[Finding] = Field(default_factory=list)
     ai_candidates: list[AiCandidate] = Field(default_factory=list)
+    ai_findings: list[AiFinding] = Field(default_factory=list)
     timings: PageTimings = Field(default_factory=PageTimings)
     # axe results that need human review rather than reporting. Counted, not
     # reported, so they never pollute precision.
@@ -138,6 +140,8 @@ class PageResult(BaseModel):
     def counts_by_severity(self) -> dict[str, int]:
         counts: dict[str, int] = {s.value: 0 for s in Severity}
         for finding in self.deterministic:
+            counts[finding.severity.value] += 1
+        for finding in self.ai_findings:  # type: ignore[assignment]
             counts[finding.severity.value] += 1
         return counts
 
@@ -164,3 +168,39 @@ class ScanResult(BaseModel):
             for finding in page.deterministic:
                 counts[finding.severity.value] += 1
         return counts
+
+
+class AiFinding(BaseModel):
+    """A single AI-generated finding for one element on one page.
+
+    Kept structurally separate from deterministic findings. Never becomes a
+    canonical issue without human review (C10).
+    """
+
+    source: Source = Source.AI
+    check: str
+    selector: str
+    element_key: str
+    wcag: list[str] = Field(default_factory=list)
+    severity: Severity
+    title: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    reasoning: str
+    model: str
+    attempts: int = 1
+    raw: dict[str, Any] | None = None
+
+
+class AiUsage(BaseModel):
+    """Request and cost budget tracking for AI calls.
+
+    Hard limits prevent runaway API spend on the free tier.
+    """
+
+    requests: int = 0
+    cost_usd: float = 0.0
+    by_model: dict[str, int] = Field(default_factory=dict)
+    by_mode: dict[str, int] = Field(default_factory=dict)
+
+    def within_budget(self, max_cost_usd: float) -> bool:
+        return self.cost_usd < max_cost_usd

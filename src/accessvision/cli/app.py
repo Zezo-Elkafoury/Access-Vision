@@ -10,6 +10,7 @@ from accessvision.cli import crawl as crawl_cli
 from accessvision.cli import db as db_cli
 from accessvision.cli import doctor as doctor_cli
 from accessvision.cli import fixtures as fixtures_cli
+from accessvision.cli import judge_alt as judge_alt_cli
 from accessvision.cli import page as page_cli
 from accessvision.cli import persist as persist_cli
 from accessvision.cli import report as report_cli
@@ -36,6 +37,7 @@ page_cli.register(app)
 crawl_cli.register(app)
 persist_cli.register(app)
 report_cli.register(app)
+judge_alt_cli.register(app)
 
 
 @app.callback(invoke_without_command=True)

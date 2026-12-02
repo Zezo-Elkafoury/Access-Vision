@@ -60,17 +60,7 @@ def register(app: typer.Typer) -> None:
     # report is implemented in cli/report.py (C07). Stub removed.
 
     # ---- C08 ---------------------------------------------------------------
-    @app.command("judge-alt")
-    def judge_alt(
-        image: Path = typer.Argument(..., help="Cropped element image"),
-        alt: str = typer.Option("", "--alt", help="Existing alt text"),
-        context: Path | None = typer.Option(None, "--context", help="JSON AltContext"),
-        dry_run: bool = typer.Option(False, "--dry-run", help="Print prompt, spend nothing"),
-        explain: bool = typer.Option(False, "--explain", help="Print raw response and cost"),
-    ) -> None:
-        """Judge one image's alt text with a single model call."""
-        _ = (image, alt, context, dry_run, explain)
-        _pending("judge-alt", "C08")
+    # judge-alt is implemented in cli/judge_alt.py (C08). Stub removed.
 
     # ---- C09 ---------------------------------------------------------------
     graph_app = typer.Typer(help="LangGraph adjudication graphs.", no_args_is_help=True)
