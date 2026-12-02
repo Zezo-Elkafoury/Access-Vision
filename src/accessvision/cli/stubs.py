@@ -72,15 +72,7 @@ def register(app: typer.Typer) -> None:
     # web is implemented in cli/web.py (C11). Stub removed.
 
     # ---- C12 ---------------------------------------------------------------
-    @app.command()
-    def ci(
-        url: str = typer.Option(..., "--url", help="Preview or staging URL"),
-        baseline: Path = typer.Option(Path("accessvision.baseline.json"), "--baseline"),
-        ai_mode: str = typer.Option("degraded", "--ai-mode"),
-    ) -> None:
-        """Run the audit and gate on new regressions."""
-        _ = (url, baseline, ai_mode)
-        _pending("ci", "C12")
+    # ci is implemented in cli/ci.py (C12). Stub removed.
 
     # ---- C13 ---------------------------------------------------------------
     @app.command("eval")

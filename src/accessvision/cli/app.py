@@ -6,6 +6,7 @@ import typer
 from rich.console import Console
 
 from accessvision import __version__
+from accessvision.cli import ci as ci_cli
 from accessvision.cli import crawl as crawl_cli
 from accessvision.cli import db as db_cli
 from accessvision.cli import doctor as doctor_cli
@@ -44,6 +45,7 @@ judge_alt_cli.register(app)
 app.add_typer(review_cli.app, name="review")
 app.add_typer(graph_cli.app, name="graph")
 web_cli.register(app)
+ci_cli.register(app)
 
 
 @app.callback(invoke_without_command=True)
