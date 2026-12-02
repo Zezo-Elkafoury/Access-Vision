@@ -136,22 +136,28 @@ def main() -> None:
 
     # Severity breakdown
     st.subheader("Findings by severity")
-    sev_cols = st.columns(len(sev_counts))
-    for i, (sev, count) in enumerate(sorted(sev_counts.items())):
-        sev_cols[i].metric(
-            sev.capitalize(),
-            count,
-            help=f"{count} finding(s) at {sev} severity",
-        )
+    if sev_counts:
+        sev_cols = st.columns(len(sev_counts))
+        for i, (sev, count) in enumerate(sorted(sev_counts.items())):
+            sev_cols[i].metric(
+                sev.capitalize(),
+                count,
+                help=f"{count} finding(s) at {sev} severity",
+            )
+    else:
+        st.caption("No findings by severity.")
 
     st.subheader("Findings by source")
-    src_cols = st.columns(len(src_counts))
-    for i, (src, count) in enumerate(sorted(src_counts.items())):
-        src_cols[i].metric(
-            src.capitalize(),
-            count,
-            help=f"{count} finding(s) from {src}",
-        )
+    if src_counts:
+        src_cols = st.columns(len(src_counts))
+        for i, (src, count) in enumerate(sorted(src_counts.items())):
+            src_cols[i].metric(
+                src.capitalize(),
+                count,
+                help=f"{count} finding(s) from {src}",
+            )
+    else:
+        st.caption("No findings by source.")
 
     st.divider()
 
