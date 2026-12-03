@@ -31,8 +31,8 @@ class Settings(BaseSettings):
     # AI. Required from C08 onwards; free tier is the intended target.
     gemini_api_key: str = ""
     # Model ids move quickly - re-verify these against the live catalogue at C08.
-    ai_classify_model: str = "gemini-2.5-flash"
-    ai_judge_model: str = "gemini-2.5-flash"
+    ai_classify_model: str = "gemini-3.5-flash"
+    ai_judge_model: str = "gemini-3.5-flash"
     ai_escalate_model: str = ""  # empty -> no model escalation, same-model refine only
     ai_max_concurrency: int = Field(default=2, ge=1)
     ai_max_cost_usd: float = Field(default=1.50, ge=0.0)

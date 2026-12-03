@@ -36,6 +36,7 @@ def register(app: typer.Typer) -> None:
         dry_run: bool = typer.Option(False, "--dry-run", help="Print prompt, spend nothing"),
         explain: bool = typer.Option(False, "--explain", help="Print raw response and cost"),
         provider: str = typer.Option("gemini", "--provider", help="gemini | fake"),
+        model: str = typer.Option("", "--model", help="Override model id from .env"),
         ai_mode: str = typer.Option("on", "--ai-mode", help="on | degraded | offline"),
         max_cost_usd: float = typer.Option(1.50, "--max-cost-usd", help="Hard cost ceiling in USD"),
     ) -> None:
@@ -148,7 +149,7 @@ def register(app: typer.Typer) -> None:
         client = VisionClient(
             provider=provider,
             api_key=settings.gemini_api_key,
-            model=settings.ai_judge_model,
+            model=model or settings.ai_judge_model,
         )
         judge = Judge(client, budget)
 

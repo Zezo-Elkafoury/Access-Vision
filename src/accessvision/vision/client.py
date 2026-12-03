@@ -275,7 +275,7 @@ class VisionClient:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=300_000) as resp:
                 return resp.read().decode("utf-8")
 
         return await loop.run_in_executor(None, _sync_call)

@@ -12,6 +12,7 @@ from __future__ import annotations
 import typer
 from rich.console import Console
 
+from accessvision.config import get_settings
 from accessvision.eval.corpus import summary
 from accessvision.eval.harness import EvalResult, run_eval_sync
 
@@ -74,7 +75,7 @@ def register(app: typer.Typer) -> None:
         corpus: str = typer.Option("synthetic", "--corpus", help="fixture | synthetic"),
         runs: int = typer.Option(1, "--runs", help="Number of eval runs"),
         provider: str = typer.Option("fake", "--provider", help="fake | gemini"),
-        model: str = typer.Option("gemini-2.5-flash", "--model", help="Model id to use"),
+        model: str = typer.Option("", "--model", help="Override model id from .env"),
         max_cost_usd: float = typer.Option(1.50, "--max-cost-usd", help="Hard cost ceiling in USD"),
     ) -> None:
         """Measure detection against the labelled corpus.
@@ -82,6 +83,9 @@ def register(app: typer.Typer) -> None:
         Runs the AI judge against every corpus item and compares verdicts to
         ground truth. Reports precision, recall, F1, and AI spend saved.
         """
+        settings = get_settings()
+        model = model or settings.ai_judge_model
+
         if corpus not in ("fixture", "synthetic"):
             console.print(f"[red]Unknown corpus: {corpus}[/]")
             console.print("Known corpora: fixture, synthetic")
