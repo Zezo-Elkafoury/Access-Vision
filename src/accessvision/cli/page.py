@@ -100,6 +100,12 @@ def register(app: typer.Typer) -> None:
             None, "--screenshot", help="Also save a full-page screenshot"
         ),
         timeout: int = typer.Option(20, "--timeout", help="Per-page timeout in seconds"),
+        crops: bool = typer.Option(
+            True, "--crops/--no-crops", help="Capture element crops for AI vision"
+        ),
+        crop_dir: Path = typer.Option(
+            Path("out/crops"), "--crop-dir", help="Directory for element crops"
+        ),
     ) -> None:
         """Audit a single page. No database, no AI."""
         target = to_url(url)
@@ -125,6 +131,7 @@ def register(app: typer.Typer) -> None:
             checks=supported,
             timeout_ms=max(1, timeout) * 1000,
             screenshot=screenshot,
+            crop_dir=crop_dir if crops else None,
         )
 
         result = asyncio.run(audit_page(target, options))

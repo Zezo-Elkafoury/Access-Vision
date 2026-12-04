@@ -58,6 +58,7 @@ markers = [
     "c11: checkpoint 11 - streamlit dashboard",
     "c12: checkpoint 12 - ci gate + baseline",
     "c13: checkpoint 13 - eval harness + synthetic corpus",
+    "c14: checkpoint 14 - element crops + inline image upload",
 ]
 
 [tool.ruff]

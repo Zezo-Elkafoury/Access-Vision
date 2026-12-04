@@ -52,6 +52,12 @@ def register(app: typer.Typer) -> None:
         ),
         write: bool = typer.Option(True, "--write/--no-write", help="Write the JSON artefact"),
         timeout: int = typer.Option(20, "--timeout", help="Per-page timeout in seconds"),
+        crops: bool = typer.Option(
+            True, "--crops/--no-crops", help="Capture element crops for AI vision"
+        ),
+        crop_dir: Path = typer.Option(
+            Path("out/crops"), "--crop-dir", help="Directory for element crops"
+        ),
     ) -> None:
         """Crawl a site and emit one ScanResult JSON artefact. No database, no AI."""
         target = to_url(url)
@@ -70,6 +76,7 @@ def register(app: typer.Typer) -> None:
         options = AuditOptions(
             checks=supported,
             timeout_ms=max(1, timeout) * 1000,
+            crop_dir=crop_dir if crops else None,
         )
 
         result = asyncio.run(crawl_site(target, max_pages=max_pages, options=options))

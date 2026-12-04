@@ -7,6 +7,7 @@ browser.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -55,6 +56,9 @@ class AuditOptions:
     height: int = 720
     headless: bool = True
     screenshot: Path | None = None
+    # When set, capture a PNG crop of every AI candidate element so the model
+    # can see the image itself rather than only its alt text and filename.
+    crop_dir: Path | None = None
 
     def browser_options(self) -> BrowserOptions:
         return BrowserOptions(
@@ -115,7 +119,11 @@ async def _run_checks(
     # ------------------------------------------------------------------
     # AI candidate detection: find images that need AI judgement
     # --------------------------------------------------------------------------
-    ai_candidates = await _detect_ai_candidates(loaded.page)
+    ai_candidates = await _detect_ai_candidates(
+        loaded.page,
+        crop_dir=opts.crop_dir,
+        url_key=result.url_key,
+    )
     result.ai_candidates.extend(ai_candidates)
 
     # Severity first, then a stable tie-break, so the table and the artefact
@@ -185,16 +193,51 @@ def _should_gate(alt: str, role: str, aria_hidden: str) -> bool:
     return alt.lower() in _GENERIC
 
 
-async def _detect_ai_candidates(page: Page) -> list[AiCandidate]:
+async def _capture_crop(
+    handle,
+    crop_dir: Path,
+    url_key: str,
+    src: str,
+    alt: str,
+) -> tuple[str | None, str | None]:
+    """Screenshot one ``<img>`` element and return ``(path, sha256)``.
+
+    The crop is a PNG of the rendered element, so the model sees the actual
+    pixels regardless of whether the source is SVG, JPEG, or a data URI.
+    Failures (hidden/zero-size elements, detached nodes) are non-fatal.
+    """
+    try:
+        crop_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(f"{url_key}|{src}|{alt}".encode()).hexdigest()[:16]
+        path = crop_dir / f"{digest}.png"
+        if not path.is_file():
+            await handle.screenshot(path=str(path), type="png")
+        data = path.read_bytes()
+        if not data:
+            return None, None
+        return str(path), hashlib.sha256(data).hexdigest()
+    except Exception:
+        return None, None
+
+
+async def _detect_ai_candidates(
+    page: Page,
+    *,
+    crop_dir: Path | None = None,
+    url_key: str = "",
+) -> list[AiCandidate]:
     """Collect img elements that need AI judgement.
 
     Returns a list of AiCandidate objects for images whose alt text cannot be
-    decided by deterministic rules alone.
+    decided by deterministic rules alone. When ``crop_dir`` is set, each
+    candidate also gets a PNG crop and its SHA-256 so the judge can see the
+    image itself.
     """
     items = await page.evaluate(_COLLECT_IMG_JS)
+    handles = await page.query_selector_all("img") if crop_dir is not None else []
     candidates: list[AiCandidate] = []
 
-    for item in items:
+    for index, item in enumerate(items):
         src = item.get("src", "")
         alt = item.get("alt", "")
         role = item.get("role", "")
@@ -214,6 +257,11 @@ async def _detect_ai_candidates(page: Page) -> list[AiCandidate]:
         if _should_gate(alt, role, aria_hidden):
             continue
 
+        crop_path: str | None = None
+        image_hash: str | None = None
+        if crop_dir is not None and index < len(handles):
+            crop_path, image_hash = await _capture_crop(handles[index], crop_dir, url_key, src, alt)
+
         # This needs AI judgement
         candidates.append(
             AiCandidate(
@@ -221,9 +269,9 @@ async def _detect_ai_candidates(page: Page) -> list[AiCandidate]:
                 selector=f'img[src="{src}"]',
                 element_key=f"img:{src}",
                 reason="Accessible name needs AI judgement",
-                crop_path=None,
+                crop_path=crop_path,
                 full_page_path=None,
-                image_hash=None,
+                image_hash=image_hash,
                 dropped=False,
                 context={
                     "alt": alt,

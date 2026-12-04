@@ -12,8 +12,10 @@ the caller decides where to store the result.
 
 from __future__ import annotations
 
+import base64
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -22,6 +24,50 @@ from typing import Literal
 from accessvision.core.schema import AltContext
 
 Provider = Literal["gemini", "fake"]
+
+# Gemini accepts raster images inline. Element crops are always PNG, but the
+# CLI's judge-alt command can be pointed at any of these.
+_MIME_BY_SUFFIX = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".bmp": "image/bmp",
+    ".heic": "image/heic",
+    ".heif": "image/heif",
+}
+
+# Inline data is base64-inflated; keep well under Gemini's request limit.
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+
+
+def load_image_part(image_path: str | Path | None) -> dict | None:
+    """Return a Gemini ``inline_data`` part for an image, or None.
+
+    Missing files, unsupported suffixes, and oversized images all yield None
+    so the caller can fall back to text-only judgement instead of failing.
+    """
+    if not image_path:
+        return None
+    path = Path(image_path)
+    try:
+        if not path.is_file():
+            return None
+        mime = _MIME_BY_SUFFIX.get(path.suffix.lower())
+        if mime is None:
+            return None
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if not data or len(data) > MAX_IMAGE_BYTES:
+        return None
+    return {
+        "inline_data": {
+            "mime_type": mime,
+            "data": base64.b64encode(data).decode("ascii"),
+        }
+    }
 
 
 class JudgeResult:
@@ -197,10 +243,16 @@ class VisionClient:
                 cost_usd=0.0,
             )
 
-        prompt = self._build_prompt(image_path, alt, context)
+        image_part = load_image_part(image_path)
+        prompt = self._build_prompt(
+            image_path,
+            alt,
+            context,
+            has_image=image_part is not None,
+        )
 
         try:
-            response = await self._call_gemini_api(prompt)
+            response = await self._call_gemini_api(prompt, image_part=image_part)
             return self._parse_gemini_response(response)
         except Exception as exc:
             return JudgeResult(
@@ -217,6 +269,8 @@ class VisionClient:
         image_path: str | Path,
         alt: str,
         context: AltContext,
+        *,
+        has_image: bool = False,
     ) -> str:
         """Build the judgment prompt for the Gemini API."""
         lines = [
@@ -227,31 +281,88 @@ class VisionClient:
             f"Image path: {image_path}",
             f"Existing alt text: {alt!r}",
             "",
-            "Context (assembled from the DOM):",
-            f"  - in_link: {context.in_link}",
-            f"  - link_text: {context.link_text!r}",
-            f"  - caption: {context.caption!r}",
-            f"  - surrounding_text: {context.surrounding_text!r}",
-            f"  - filename: {context.filename!r}",
-            f"  - role: {context.role!r}",
-            f"  - dimensions: {context.width}x{context.height}",
-            "",
-            "Rules:",
-            "  1. Alt text must convey the image's purpose and content.",
-            "  2. Alt text must not be just a file name (e.g. 'IMG_2043.svg').",
-            "  3. Alt text must not be generic filler (e.g. 'image', 'photo').",
-            "  4. Decorative images may have empty alt (alt='').",
-            "  5. If the image is a link, the alt should describe the link destination.",
-            "",
-            "Respond with JSON only:",
-            '  {"verdict": "pass" | "fail" | "uncertain",',
-            '   "confidence": 0.0-1.0, "reasoning": "string"}',
-            "",
-            "Keep reasoning to one or two sentences (under 40 words).",
         ]
+        if has_image:
+            lines.extend(
+                [
+                    "An image crop of the element is attached. Base your judgement on",
+                    "what you can actually see in it, not just on the filename.",
+                    "",
+                ]
+            )
+        lines.extend(
+            [
+                "Context (assembled from the DOM):",
+                f"  - in_link: {context.in_link}",
+                f"  - link_text: {context.link_text!r}",
+                f"  - caption: {context.caption!r}",
+                f"  - surrounding_text: {context.surrounding_text!r}",
+                f"  - filename: {context.filename!r}",
+                f"  - role: {context.role!r}",
+                f"  - dimensions: {context.width}x{context.height}",
+                "",
+                "Rules:",
+                "  1. Alt text must convey the image's purpose and content.",
+                "  2. Alt text must not be just a file name (e.g. 'IMG_2043.svg').",
+                "  3. Alt text must not be generic filler (e.g. 'image', 'photo').",
+                "  4. Decorative images may have empty alt (alt='').",
+                "  5. If the image is a link, the alt should describe the link destination.",
+                "",
+                "Respond with JSON only:",
+                '  {"verdict": "pass" | "fail" | "uncertain",',
+                '   "confidence": 0.0-1.0, "reasoning": "string"}',
+                "",
+                "Keep reasoning to one or two sentences (under 40 words).",
+            ]
+        )
         return "\n".join(lines)
 
-    async def _call_gemini_api(self, prompt: str) -> str:
+    def _build_request_body(self, prompt: str, image_part: dict | None = None) -> bytes:
+        """Build the JSON request body sent to ``generateContent``."""
+        parts: list[dict] = [{"text": prompt}]
+        if image_part is not None:
+            parts.append(image_part)
+        return json.dumps(
+            {
+                "contents": [{"parts": parts}],
+                "generationConfig": {
+                    "temperature": 0.1,
+                    "maxOutputTokens": 1024,
+                    "responseMimeType": "application/json",
+                },
+            }
+        ).encode("utf-8")
+
+    # Free-tier Gemini is bursty: 429/503 are routine, not fatal. Bound the
+    # total wait so a quota-exhausted run fails honestly instead of hanging.
+    RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
+    MAX_HTTP_ATTEMPTS = 4
+    MAX_RETRY_WAIT_SECONDS = 20.0
+    MAX_TOTAL_RETRY_WAIT_SECONDS = 45.0
+
+    @staticmethod
+    def _retry_after_seconds(exc: urllib.error.HTTPError) -> float | None:
+        """Read the server's suggested delay, if it gave one."""
+        headers = getattr(exc, "headers", None)
+        if headers is not None:
+            header = headers.get("Retry-After")
+            if header:
+                try:
+                    return max(0.0, float(header))
+                except ValueError:
+                    pass
+        try:
+            body = exc.read().decode("utf-8", "replace")
+            data = json.loads(body)
+            for detail in data.get("error", {}).get("details", []):
+                delay = detail.get("retryDelay")
+                if isinstance(delay, str) and delay.endswith("s"):
+                    return max(0.0, float(delay[:-1]))
+        except Exception:
+            return None
+        return None
+
+    async def _call_gemini_api(self, prompt: str, image_part: dict | None = None) -> str:
         """Make an HTTP request to the Gemini API and return the raw text."""
         import asyncio
 
@@ -262,24 +373,45 @@ class VisionClient:
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{self.model}:generateContent?key={self.api_key}"
             )
-            body = json.dumps(
-                {
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {
-                        "temperature": 0.1,
-                        "maxOutputTokens": 1024,
-                        "responseMimeType": "application/json",
-                    },
-                }
-            ).encode("utf-8")
-            req = urllib.request.Request(
-                url,
-                data=body,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=300_000) as resp:
-                return resp.read().decode("utf-8")
+            body = self._build_request_body(prompt, image_part)
+            last_exc: Exception | None = None
+            waited = 0.0
+            for attempt in range(1, self.MAX_HTTP_ATTEMPTS + 1):
+                suggested: float | None = None
+                req = urllib.request.Request(
+                    url,
+                    data=body,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=300_000) as resp:
+                        return resp.read().decode("utf-8")
+                except urllib.error.HTTPError as exc:
+                    if exc.code not in self.RETRYABLE_STATUS or attempt == self.MAX_HTTP_ATTEMPTS:
+                        raise
+                    last_exc = exc
+                    suggested = self._retry_after_seconds(exc)
+                except (urllib.error.URLError, TimeoutError) as exc:
+                    if attempt == self.MAX_HTTP_ATTEMPTS:
+                        raise
+                    last_exc = exc
+                    suggested = None
+                # Prefer the server's Retry-After/retryDelay, else exponential
+                # backoff. Both are capped, and the whole call has a wait
+                # budget so a quota-exhausted run does not hang. Runs in the
+                # executor thread, so blocking here is harmless.
+                delay = suggested if suggested is not None else min(2**attempt, 20)
+                delay = min(delay, self.MAX_RETRY_WAIT_SECONDS)
+                remaining = self.MAX_TOTAL_RETRY_WAIT_SECONDS - waited
+                if remaining <= 0:
+                    assert last_exc is not None
+                    raise last_exc
+                delay = min(delay, remaining)
+                time.sleep(delay)
+                waited += delay
+            assert last_exc is not None
+            raise last_exc
 
         return await loop.run_in_executor(None, _sync_call)
 
