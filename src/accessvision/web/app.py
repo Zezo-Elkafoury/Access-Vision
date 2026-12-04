@@ -1,7 +1,7 @@
 """AccessVision Streamlit dashboard.
 
 Local-only Streamlit dashboard for browsing scan results and adjudicating
-AI findings. No hosted demo — runs entirely on the user's machine.
+AI findings. No hosted demo â€” runs entirely on the user's machine.
 
 Run with:
 
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 from accessvision.cli.review import _thread_id_from_finding
@@ -21,14 +22,13 @@ from accessvision.review.threads import ReviewThread, ThreadStatus
 from accessvision.web.app_core import (
     counts_by_severity,
     counts_by_source,
+    crop_map,
+    findings_rows,
     load_scan,
     severity_badge,
     source_badge,
     wcag_criteria,
 )
-
-STORE_DIR = Path(".accessvision")
-THREADS_FILE = STORE_DIR / "review_threads.json"
 
 
 def _render_severity_badge(severity: str) -> str:
@@ -42,13 +42,13 @@ def _render_source_badge(source: str) -> str:
 def main() -> None:
     """Main dashboard entry point. Called by Streamlit."""
     st.set_page_config(
-        page_title="AccessVision — Accessibility Dashboard",
+        page_title="AccessVision â€” Accessibility Dashboard",
         page_icon="\U0001f6ab",
         layout="wide",
         initial_sidebar_state="expanded",
     )
 
-    st.title("AccessVision — Accessibility Dashboard")
+    st.title("AccessVision â€” Accessibility Dashboard")
 
     # ------------------------------------------------------------------
     # Sidebar: file selection
@@ -64,7 +64,7 @@ def main() -> None:
         help="Path to scan.json produced by `accessvision crawl`",
     )
 
-    if st.sidebar.button("Load scan", type="primary", use_container_width=True):
+    if st.sidebar.button("Load scan", type="primary", width="stretch"):
         st.session_state["scan_path"] = scan_path_str
         st.session_state["scan"] = None
         st.session_state["store"] = ReviewStore()
@@ -147,6 +147,13 @@ def main() -> None:
     else:
         st.caption("No findings by severity.")
 
+    if sev_counts:
+        st.bar_chart(
+            pd.DataFrame(
+                {"Severity": list(sev_counts), "Findings": list(sev_counts.values())}
+            ).set_index("Severity")
+        )
+
     st.subheader("Findings by source")
     if src_counts:
         src_cols = st.columns(len(src_counts))
@@ -158,6 +165,35 @@ def main() -> None:
             )
     else:
         st.caption("No findings by source.")
+
+    st.divider()
+
+    # ------------------------------------------------------------------
+    # All findings table (filterable)
+    # ------------------------------------------------------------------
+
+    st.subheader("All findings")
+    rows = findings_rows(scan)
+    if rows:
+        fcol1, fcol2, fcol3 = st.columns([2, 2, 4])
+        sev_options = sorted({row["Severity"] for row in rows})
+        src_options = sorted({row["Source"] for row in rows})
+        sev_filter = fcol1.multiselect("Severity", sev_options, default=sev_options)
+        src_filter = fcol2.multiselect("Source", src_options, default=src_options)
+        query = fcol3.text_input("Search page, rule, selector, or title")
+
+        needle = query.strip().lower()
+        visible = [
+            row
+            for row in rows
+            if row["Severity"] in sev_filter
+            and row["Source"] in src_filter
+            and (not needle or needle in " ".join(row.values()).lower())
+        ]
+        st.caption(f"{len(visible)} of {len(rows)} finding(s)")
+        st.dataframe(visible, width="stretch", hide_index=True)
+    else:
+        st.success("No findings in this scan.")
 
     st.divider()
 
@@ -180,15 +216,16 @@ def main() -> None:
 
     st.subheader("Findings by page")
 
+    crops = crop_map(scan)
     for page in scan.pages:
         page_findings = list(page.deterministic) + list(page.ai_findings)
         if not page_findings and not page.error:
             continue
 
         with st.expander(
-            f"{page.url} — {len(page_findings)} finding(s)"
-            + (f" · {page.status}" if page.status else "")
-            + (f" · {page.duration_ms} ms" if page.duration_ms else ""),
+            f"{page.url} â€” {len(page_findings)} finding(s)"
+            + (f" آ· {page.status}" if page.status else "")
+            + (f" آ· {page.duration_ms} ms" if page.duration_ms else ""),
             expanded=False,
         ):
             if page.error:
@@ -202,13 +239,19 @@ def main() -> None:
                 col1, col2, col3, col4 = st.columns([2, 2, 3, 5])
                 col1.markdown(severity_badge(f.severity.value), unsafe_allow_html=True)
                 col2.markdown(source_badge(f.source.value), unsafe_allow_html=True)
-                col3.markdown(f"**{f.rule_id}** - {', '.join(f.wcag) if f.wcag else '-'}")
+                rule = getattr(f, "rule_id", "") or getattr(f, "check", "")
+                col3.markdown(f"**{rule}** - {', '.join(f.wcag) if f.wcag else '-'}")
                 col4.markdown(f"{f.selector or '-'} . {f.title}")
 
-                if f.dom_snippet:
-                    st.caption(f.dom_snippet)
+                crop = crops.get((page.url, f.element_key))
+                if crop and Path(crop).is_file():
+                    st.image(crop, caption=f.selector or "element crop", width=320)
+
+                dom_snippet = getattr(f, "dom_snippet", None)
+                if dom_snippet:
+                    st.caption(dom_snippet)
                 if f.raw:
-                    with st.popover("Details", use_container_width=True):
+                    with st.popover("Details", width="stretch"):
                         st.json(f.raw)
 
     st.divider()
@@ -217,7 +260,7 @@ def main() -> None:
     # AI findings pending review
     # --------------------------------------------------------------------------
 
-    st.subheader("AI findings — human review")
+    st.subheader("AI findings â€” human review")
 
     pending = store.list_pending()
     if not pending:
@@ -228,12 +271,16 @@ def main() -> None:
         for thread in pending:
             with st.container(border=True):
                 col1, col2 = st.columns([4, 1])
-                col1.markdown(f"**{thread.check}** — `{thread.selector}`")
+                col1.markdown(f"**{thread.check}** â€” `{thread.selector}`")
                 col1.caption(
-                    f"{thread.page_url} · {thread.severity.value} · "
+                    f"{thread.page_url} آ· {thread.severity.value} آ· "
                     f"confidence {thread.confidence:.2f}"
                 )
                 col1.markdown(thread.reasoning)
+
+                crop = crops.get((thread.page_url, thread.element_key))
+                if crop and Path(crop).is_file():
+                    col1.image(crop, caption=thread.selector, width=280)
 
                 col2.markdown(source_badge("ai"), unsafe_allow_html=True)
 
@@ -242,7 +289,7 @@ def main() -> None:
                     "Accept",
                     key=f"accept-{thread.thread_id}",
                     type="primary",
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     thread.accept()
                     store.update(thread)
@@ -250,7 +297,7 @@ def main() -> None:
                 if btn_col2.button(
                     "Reject",
                     key=f"reject-{thread.thread_id}",
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     thread.reject(reason="Rejected via dashboard")
                     store.update(thread)
@@ -267,11 +314,11 @@ def main() -> None:
     if resolved:
         st.subheader("Review history")
         for t in resolved:
-            status_emoji = "✅" if t.status == ThreadStatus.ACCEPTED else "❌"
+            status_emoji = "âœ…" if t.status == ThreadStatus.ACCEPTED else "â‌Œ"
             st.write(
-                f"{status_emoji} **{t.thread_id}** — {t.check} · {t.selector} · "
+                f"{status_emoji} **{t.thread_id}** â€” {t.check} آ· {t.selector} آ· "
                 f"{t.status.value}"
-                + (f" · reason: {t.rejection_reason}" if t.rejection_reason else "")
+                + (f" آ· reason: {t.rejection_reason}" if t.rejection_reason else "")
             )
 
 

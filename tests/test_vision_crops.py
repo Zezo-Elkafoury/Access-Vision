@@ -213,3 +213,35 @@ def test_retry_after_seconds_reads_gemini_body() -> None:
     body = io.BytesIO(json.dumps({"error": {"details": [{"retryDelay": "12s"}]}}).encode())
     exc = urllib.error.HTTPError("https://example.test", 429, "Too Many Requests", {}, body)
     assert VisionClient._retry_after_seconds(exc) == pytest.approx(12.0)
+
+
+# --------------------------------------------------------------------------
+# DOM context extraction
+# --------------------------------------------------------------------------
+
+
+def test_scan_captures_dom_context(tmp_path: Path) -> None:
+    html = """<!doctype html>
+    <html lang="en"><body>
+      <figure>
+        <img src="chart.png" alt="Sales by quarter">
+        <figcaption>Quarterly sales, 2022</figcaption>
+      </figure>
+      <p>Open <a href="/search"><img src="search.png" alt="Search icon">the search page</a> now.</p>
+    </body></html>"""
+    page_file = tmp_path / "context.html"
+    page_file.write_text(html, encoding="utf-8")
+
+    result = asyncio.run(audit_page(page_file.as_uri(), AuditOptions(checks=())))
+
+    assert result.error is None
+    by_key = {candidate.element_key: candidate for candidate in result.ai_candidates}
+
+    chart = by_key["img:chart.png"]
+    assert chart.context["caption"] == "Quarterly sales, 2022"
+    assert chart.context["in_link"] is False
+
+    search = by_key["img:search.png"]
+    assert search.context["in_link"] is True
+    assert search.context["link_text"] == "the search page"
+    assert "Open" in search.context["surrounding_text"]

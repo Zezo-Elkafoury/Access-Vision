@@ -141,11 +141,23 @@ async def _run_checks(
 # --------------------------------------------------------------------------
 
 
-# JavaScript: collect img elements with their attributes so we can decide
-# which ones need AI judgement.
+# JavaScript: collect img elements with their attributes and nearby text so
+# the judge gets real DOM context (enclosing link, caption, surrounding block).
 _COLLECT_IMG_JS = """
 (() => {
+  const clean = (el, cap) => {
+    if (!el) return "";
+    const value = (el.innerText || el.textContent || "").replace(/\\s+/g, " ").trim();
+    return value.slice(0, cap);
+  };
   return Array.from(document.querySelectorAll("img")).map((el) => {
+    const link = el.closest("a");
+    const figure = el.closest("figure");
+    const captionEl = figure ? figure.querySelector("figcaption") : null;
+    let block = el.parentElement;
+    while (block && !["P", "LI", "TD", "DD", "BLOCKQUOTE"].includes(block.tagName)) {
+      block = block.parentElement;
+    }
     return {
       src: el.getAttribute("src") || "",
       alt: el.getAttribute("alt") || "",
@@ -153,6 +165,12 @@ _COLLECT_IMG_JS = """
       ariaHidden: el.getAttribute("aria-hidden") || "",
       width: el.naturalWidth || el.width || 0,
       height: el.naturalHeight || el.height || 0,
+      inLink: !!link,
+      linkText: link
+        ? (link.getAttribute("aria-label") || link.getAttribute("title") || clean(link, 200))
+        : "",
+      caption: clean(captionEl, 300),
+      surroundingText: clean(block, 300),
     };
   });
 })
@@ -244,6 +262,10 @@ async def _detect_ai_candidates(
         aria_hidden = item.get("ariaHidden", "")
         width = item.get("width", 0)
         height = item.get("height", 0)
+        in_link = bool(item.get("inLink", False))
+        link_text = item.get("linkText", "")
+        caption = item.get("caption", "")
+        surrounding_text = item.get("surroundingText", "")
 
         # Skip if aria-hidden=true (already hidden from AT)
         if aria_hidden == "true":
@@ -275,10 +297,10 @@ async def _detect_ai_candidates(
                 dropped=False,
                 context={
                     "alt": alt,
-                    "in_link": False,
-                    "link_text": "",
-                    "caption": "",
-                    "surrounding_text": "",
+                    "in_link": in_link,
+                    "link_text": link_text,
+                    "caption": caption,
+                    "surrounding_text": surrounding_text,
                     "filename": src.split("/")[-1] if src else "",
                     "role": role,
                     "width": width,

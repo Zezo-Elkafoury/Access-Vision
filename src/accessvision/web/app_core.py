@@ -79,3 +79,33 @@ def wcag_criteria(scan: ScanResult) -> set[str]:
         for f in page.ai_findings:
             criteria.update(f.wcag)
     return criteria
+
+
+def findings_rows(scan: ScanResult) -> list[dict[str, str]]:
+    """Flatten every finding (deterministic + AI) into table rows."""
+    rows: list[dict[str, str]] = []
+    for page in scan.pages:
+        for finding in [*page.deterministic, *page.ai_findings]:
+            rule = getattr(finding, "rule_id", "") or getattr(finding, "check", "")
+            rows.append(
+                {
+                    "Page": page.url,
+                    "Severity": finding.severity.value,
+                    "Source": finding.source.value,
+                    "Rule": rule,
+                    "WCAG": ", ".join(finding.wcag),
+                    "Selector": finding.selector or "",
+                    "Title": finding.title,
+                }
+            )
+    return rows
+
+
+def crop_map(scan: ScanResult) -> dict[tuple[str, str], str]:
+    """Map (page_url, element_key) to the crop path captured for that element."""
+    crops: dict[tuple[str, str], str] = {}
+    for page in scan.pages:
+        for candidate in page.ai_candidates:
+            if candidate.crop_path:
+                crops[(page.url, candidate.element_key)] = candidate.crop_path
+    return crops
