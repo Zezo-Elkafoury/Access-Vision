@@ -59,6 +59,15 @@ async def gate_node(state: GraphState) -> GraphState:
     degraded/gated result. Otherwise route to judge.
     """
     idx = state["candidate_index"]
+
+    # No candidates to process — skip to save.
+    if idx >= len(state["candidates"]):
+        state["current_result"] = None
+        return {
+            "current_result": None,
+            "trace": state["trace"],
+        }
+
     page_index, candidate = state["candidates"][idx]
     state["current_candidate"] = (page_index, candidate)
 

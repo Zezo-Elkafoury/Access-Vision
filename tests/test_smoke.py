@@ -48,7 +48,9 @@ def test_settings_defaults() -> None:
     assert settings.database_url == DEFAULT_DATABASE_URL
     assert settings.ai_max_concurrency == 2
     assert settings.ai_mode == "on"
-    assert settings.has_gemini_key is False
+    import os
+
+    assert settings.has_gemini_key == bool(os.environ.get("GEMINI_API_KEY", "").strip())
 
 
 def test_database_url_driver_swaps() -> None:

@@ -104,6 +104,10 @@ def alt(
         max_cost_usd=max_cost_usd,
     )
 
+    if not cand_list:
+        console.print("[yellow]No candidates to process.[/] No AI findings to adjudicate.")
+        raise typer.Exit(0)
+
     graph = compile_graph()
 
     # Run the graph.
