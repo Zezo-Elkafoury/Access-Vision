@@ -53,7 +53,7 @@ ci          diff vs baseline -> annotations, exit code
 
 ```powershell
 # 1. Install
-git clone https://github.com/your-org/accessvision.git
+git clone https://github.com/Zezo-Elkafoury/Access-Vision.git
 cd accessvision
 uv sync
 uv run playwright install chromium
