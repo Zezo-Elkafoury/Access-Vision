@@ -180,7 +180,7 @@ async def judge_node(state: GraphState) -> GraphState:
 
     client = VisionClient(
         provider=state["provider"],
-        api_key="",
+        api_key=state.get("api_key", ""),
         model=state["model"],
     )
     judge = Judge(client, state["budget"])

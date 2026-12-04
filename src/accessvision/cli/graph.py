@@ -44,19 +44,20 @@ def _build_initial_state(
     provider: str,
     ai_mode: str,
     max_cost_usd: float,
+    model: str = "",
 ) -> GraphState:
     """Build the initial GraphState from a scan and its candidates."""
     from accessvision.vision.budget import AiBudget
 
     settings = get_settings()
-    model = settings.ai_judge_model
 
     return GraphState(
         scan=scan,
         candidates=candidates,
         ai_mode=ai_mode,
         provider=provider,
-        model=model,
+        model=model or settings.ai_judge_model,
+        api_key=settings.gemini_api_key,
         budget=AiBudget(max_cost_usd=max_cost_usd),
         trace=[],
         candidate_index=0,
@@ -73,6 +74,9 @@ def alt(
     trace: bool = typer.Option(False, "--trace", help="Print every node transition"),
     ai_mode: str = typer.Option("on", "--ai-mode", help="on | degraded | offline"),
     max_cost_usd: float = typer.Option(1.50, "--max-cost-usd", help="Hard cost ceiling in USD"),
+    model: str = typer.Option(
+        "", "--model", help="Override AI_JUDGE_MODEL from .env (e.g. gemini-3.5-flash)"
+    ),
     out: Path = typer.Option(
         Path("out/scan.graph.json"), "--out", help="Where to write updated scan.json"
     ),
@@ -102,6 +106,7 @@ def alt(
         provider=provider,
         ai_mode=ai_mode,
         max_cost_usd=max_cost_usd,
+        model=model,
     )
 
     if not cand_list:

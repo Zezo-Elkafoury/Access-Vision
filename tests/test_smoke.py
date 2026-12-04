@@ -43,7 +43,10 @@ def test_unbuilt_stage_exits_three_with_checkpoint_name() -> None:
     assert "Measure detection against the labelled corpus" in result.output
 
 
-def test_settings_defaults() -> None:
+def test_settings_defaults(monkeypatch) -> None:
+    # Drop ambient OS variables so this really tests the model defaults.
+    for name in ("DATABASE_URL", "AI_MAX_CONCURRENCY", "AI_MODE"):
+        monkeypatch.delenv(name, raising=False)
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
     assert settings.database_url == DEFAULT_DATABASE_URL
     assert settings.ai_max_concurrency == 2
@@ -51,6 +54,27 @@ def test_settings_defaults() -> None:
     import os
 
     assert settings.has_gemini_key == bool(os.environ.get("GEMINI_API_KEY", "").strip())
+
+
+def test_dotenv_beats_process_environment(tmp_path, monkeypatch) -> None:
+    """`.env` is the source of truth, even when the OS env var is set.
+
+    Regression guard: a stale system-level `GEMINI_API_KEY` (or an empty one)
+    used to mask the key in `.env`, which made every AI command fail with
+    "GEMINI_API_KEY not set".
+    """
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "GEMINI_API_KEY=from-dotenv\nAI_JUDGE_MODEL=gemini-3.5-flash\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("GEMINI_API_KEY", "from-process-env")
+    monkeypatch.setenv("AI_JUDGE_MODEL", "stale-model-from-env")
+
+    settings = Settings(_env_file=str(env_file))  # type: ignore[call-arg]
+
+    assert settings.gemini_api_key == "from-dotenv"
+    assert settings.ai_judge_model == "gemini-3.5-flash"
 
 
 def test_database_url_driver_swaps() -> None:

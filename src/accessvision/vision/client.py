@@ -13,6 +13,7 @@ the caller decides where to store the result.
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -245,6 +246,8 @@ class VisionClient:
             "Respond with JSON only:",
             '  {"verdict": "pass" | "fail" | "uncertain",',
             '   "confidence": 0.0-1.0, "reasoning": "string"}',
+            "",
+            "Keep reasoning to one or two sentences (under 40 words).",
         ]
         return "\n".join(lines)
 
@@ -264,7 +267,7 @@ class VisionClient:
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {
                         "temperature": 0.1,
-                        "maxOutputTokens": 512,
+                        "maxOutputTokens": 1024,
                         "responseMimeType": "application/json",
                     },
                 }
@@ -280,21 +283,71 @@ class VisionClient:
 
         return await loop.run_in_executor(None, _sync_call)
 
+    @staticmethod
+    def _loads_lenient(text: str) -> dict:
+        """Parse model JSON, tolerating code fences and truncated output.
+
+        Gemini occasionally hits the token cap mid-string, leaving invalid
+        JSON. In that case we salvage whatever fields are intact rather than
+        throwing away an otherwise usable verdict.
+        """
+        cleaned = text.strip()
+        if cleaned.startswith("```"):
+            cleaned = re.sub(r"^```[a-zA-Z]*\s*", "", cleaned)
+            cleaned = re.sub(r"\s*```$", "", cleaned)
+
+        try:
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
+        start = cleaned.find("{")
+        if start == -1:
+            raise ValueError("no JSON object in response")
+        fragment = cleaned[start:]
+
+        try:
+            parsed = json.loads(fragment)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
+        salvaged: dict[str, object] = {}
+        verdict = re.search(r'"verdict"\s*:\s*"([^"]+)"', fragment)
+        if verdict:
+            salvaged["verdict"] = verdict.group(1)
+        confidence = re.search(r'"confidence"\s*:\s*([0-9]*\.?[0-9]+)', fragment)
+        if confidence:
+            salvaged["confidence"] = float(confidence.group(1))
+        reasoning = re.search(r'"reasoning"\s*:\s*"(.*)', fragment, re.DOTALL)
+        if reasoning:
+            value = reasoning.group(1).rstrip("\\").rstrip('"').rstrip()
+            salvaged["reasoning"] = value
+        if not salvaged:
+            raise ValueError("no recoverable fields in truncated response")
+        return salvaged
+
     def _parse_gemini_response(self, raw: str) -> JudgeResult:
         """Parse the Gemini API response into a JudgeResult."""
         try:
             data = json.loads(raw)
             # Gemini wraps the result in candidates[0].content.parts[0].text
             text = data["candidates"][0]["content"]["parts"][0]["text"]
-            result = json.loads(text)
+        except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
             return JudgeResult(
-                verdict=result.get("verdict", "uncertain"),
-                confidence=float(result.get("confidence", 0.5)),
-                reasoning=result.get("reasoning", ""),
+                verdict="uncertain",
+                confidence=0.0,
+                reasoning=f"Unexpected Gemini response envelope: {exc}",
                 model=self.model,
                 attempts=1,
-                cost_usd=0.00125,  # flash-tier estimate per request
+                cost_usd=0.0,
             )
+
+        try:
+            result = self._loads_lenient(text)
         except Exception as exc:
             return JudgeResult(
                 verdict="uncertain",
@@ -304,3 +357,21 @@ class VisionClient:
                 attempts=1,
                 cost_usd=0.0,
             )
+
+        verdict = str(result.get("verdict", "uncertain")).strip().lower()
+        if verdict not in {"pass", "fail", "uncertain"}:
+            verdict = "uncertain"
+        try:
+            confidence = float(result.get("confidence", 0.5))
+        except (TypeError, ValueError):
+            confidence = 0.0
+        confidence = min(max(confidence, 0.0), 1.0)
+
+        return JudgeResult(
+            verdict=verdict,
+            confidence=confidence,
+            reasoning=str(result.get("reasoning", "")),
+            model=self.model,
+            attempts=1,
+            cost_usd=0.00125,  # flash-tier estimate per request
+        )

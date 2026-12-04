@@ -422,3 +422,55 @@ def test_cli_judge_alt_fake_provider_pass() -> None:
         assert "model" in data
     finally:
         Path(img_path).unlink(missing_ok=True)
+
+
+# --------------------------------------------------------------------------
+# Gemini response parsing (regression: truncated JSON used to lose verdicts)
+# --------------------------------------------------------------------------
+
+
+def _envelope(text: str) -> str:
+    return json.dumps({"candidates": [{"content": {"parts": [{"text": text}]}}]})
+
+
+def test_parse_gemini_response_plain_json() -> None:
+    client = VisionClient(provider="gemini", api_key="k", model="gemini-3.5-flash")
+    raw = _envelope('{"verdict": "pass", "confidence": 0.9, "reasoning": "ok"}')
+    result = client._parse_gemini_response(raw)
+    assert result.verdict == "pass"
+    assert result.confidence == pytest.approx(0.9)
+    assert result.reasoning == "ok"
+
+
+def test_parse_gemini_response_strips_code_fences() -> None:
+    client = VisionClient(provider="gemini", api_key="k", model="gemini-3.5-flash")
+    text = '```json\n{"verdict": "fail", "confidence": 0.8, "reasoning": "generic"}\n```'
+    result = client._parse_gemini_response(_envelope(text))
+    assert result.verdict == "fail"
+    assert result.confidence == pytest.approx(0.8)
+
+
+def test_parse_gemini_response_salvages_truncated_output() -> None:
+    """A MAX_TOKENS cut-off must not throw away an intact verdict."""
+    client = VisionClient(provider="gemini", api_key="k", model="gemini-3.5-flash")
+    text = '{"verdict": "fail", "confidence": 0.85, "reasoning": "The alt text is generic'
+    result = client._parse_gemini_response(_envelope(text))
+    assert result.verdict == "fail"
+    assert result.confidence == pytest.approx(0.85)
+    assert "generic" in result.reasoning
+
+
+def test_parse_gemini_response_rejects_unknown_verdict() -> None:
+    client = VisionClient(provider="gemini", api_key="k", model="gemini-3.5-flash")
+    text = '{"verdict": "maybe", "confidence": 5, "reasoning": "hmm"}'
+    result = client._parse_gemini_response(_envelope(text))
+    assert result.verdict == "uncertain"
+    assert result.confidence == 1.0  # clamped
+
+
+def test_parse_gemini_response_invalid_envelope() -> None:
+    client = VisionClient(provider="gemini", api_key="k", model="gemini-3.5-flash")
+    result = client._parse_gemini_response("not json at all")
+    assert result.verdict == "uncertain"
+    assert result.confidence == 0.0
+    assert "envelope" in result.reasoning

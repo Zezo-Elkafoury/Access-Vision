@@ -22,6 +22,8 @@ class GraphState(TypedDict):
     ai_mode: str  # "on" | "degraded" | "offline"
     provider: str  # "gemini" | "fake"
     model: str
+    # Resolved from `.env` by the CLI; never read os.environ inside a node.
+    api_key: NotRequired[str]
 
     # Shared resources
     budget: AiBudget

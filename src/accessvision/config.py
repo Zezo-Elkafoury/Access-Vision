@@ -1,8 +1,12 @@
 """Runtime configuration.
 
 Every stage reads settings from here; nothing reads os.environ directly.
-Values come from (highest precedence first): explicit init kwargs, real
-environment variables, then `.env`.
+
+Precedence (highest first): explicit init kwargs, the repo `.env` file, then
+real environment variables. The `.env` file deliberately outranks the OS
+environment so that it is the single source of truth for the Gemini API key
+and the model ids - a stale system-level `GEMINI_API_KEY` or
+`AI_JUDGE_MODEL` can never silently override the checked-in config.
 """
 
 from __future__ import annotations
@@ -10,11 +14,15 @@ from __future__ import annotations
 from typing import Literal
 
 from pydantic import Field, computed_field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 from accessvision.core.paths import project_root
 
-DEFAULT_DATABASE_URL = "postgresql://accessvision:accessvision@localhost:5433/accessvision"
+DEFAULT_DATABASE_URL = "postgresql://accessvision:accessvision@localhost:5433"
 
 
 class Settings(BaseSettings):
@@ -43,6 +51,29 @@ class Settings(BaseSettings):
     langsmith_api_key: str = ""
     langsmith_tracing: bool = False
     langsmith_project: str = "accessvision"
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        """Reorder sources so `.env` wins over the process environment.
+
+        pydantic-settings defaults to env-before-dotenv, which lets an empty or
+        stale OS variable mask the values in `.env`. Putting the dotenv source
+        ahead of the env source makes `.env` authoritative while still letting
+        explicit kwargs (and the test suite's `_env_file=None`) win.
+        """
+        return (
+            init_settings,
+            dotenv_settings,
+            env_settings,
+            file_secret_settings,
+        )
 
     @computed_field  # type: ignore[prop-decorator]
     @property

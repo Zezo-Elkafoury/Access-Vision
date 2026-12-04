@@ -13,6 +13,7 @@ import asyncio
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from accessvision.config import get_settings
 from accessvision.core.schema import AltContext, Severity
 from accessvision.eval.corpus import corpus_items
 from accessvision.vision.budget import AiBudget
@@ -179,14 +180,19 @@ async def _judge_one_item(
 async def run_eval(
     *,
     provider: str = "fake",
-    model: str = "gemini-2.5-flash",
+    model: str = "",
     max_cost_usd: float = 1.50,
     corpus_path: Path | None = None,
 ) -> EvalResult:
     """Run the full eval: judge every corpus item, compute metrics."""
     items = corpus_items(corpus_path)
 
-    client = VisionClient(provider=provider, api_key="", model=model)
+    settings = get_settings()
+    client = VisionClient(
+        provider=provider,
+        api_key=settings.gemini_api_key,
+        model=model or settings.ai_judge_model,
+    )
     budget = AiBudget(max_cost_usd=max_cost_usd)
     judge = Judge(client, budget)
 

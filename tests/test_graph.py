@@ -106,6 +106,82 @@ def test_compile_graph_returns_compiled_graph() -> None:
     assert compiled is not None
 
 
+def test_judge_node_passes_api_key_from_state(monkeypatch) -> None:
+    """Regression: judge_node used to hardcode api_key="".
+
+    Every real Gemini run therefore reported "GEMINI_API_KEY not set" even
+    when `.env` held a valid key. The key must come from graph state.
+    """
+    import asyncio
+
+    from accessvision.graph import nodes
+    from accessvision.vision.client import JudgeResult
+
+    captured: dict = {}
+
+    class CapturingClient:
+        def __init__(self, *, provider: str, api_key: str, model: str) -> None:
+            captured.update(provider=provider, api_key=api_key, model=model)
+            self.provider = provider
+            self.model = model
+
+        async def judge_alt(self, image_path, alt, context) -> JudgeResult:
+            return JudgeResult(
+                verdict="pass",
+                confidence=0.95,
+                reasoning="alt matches the image",
+                model=self.model,
+                attempts=1,
+            )
+
+    monkeypatch.setattr(nodes, "VisionClient", CapturingClient)
+
+    candidate = _make_candidate()
+    state: GraphState = {
+        "scan": _make_scan([candidate]),
+        "candidates": [_cand(candidate)],
+        "ai_mode": "on",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "api_key": "test-api-key",
+        "budget": AiBudget(max_cost_usd=1.0),
+        "trace": [],
+        "candidate_index": 0,
+        "results": [],
+        "current_candidate": _cand(candidate),
+    }
+
+    asyncio.run(nodes.judge_node(state))
+
+    assert captured == {
+        "provider": "gemini",
+        "api_key": "test-api-key",
+        "model": "gemini-3.5-flash",
+    }
+
+
+def test_build_initial_state_resolves_key_and_model_from_settings() -> None:
+    from accessvision.cli.graph import _build_initial_state
+    from accessvision.config import get_settings
+
+    settings = get_settings()
+    state = _build_initial_state(
+        _make_scan([]), [], provider="gemini", ai_mode="on", max_cost_usd=1.0
+    )
+    assert state["api_key"] == settings.gemini_api_key
+    assert state["model"] == settings.ai_judge_model
+
+    overridden = _build_initial_state(
+        _make_scan([]),
+        [],
+        provider="gemini",
+        ai_mode="on",
+        max_cost_usd=1.0,
+        model="custom-model",
+    )
+    assert overridden["model"] == "custom-model"
+
+
 # --------------------------------------------------------------------------
 # Nodes
 # --------------------------------------------------------------------------
