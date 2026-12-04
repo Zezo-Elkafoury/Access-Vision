@@ -73,7 +73,7 @@ def _draw_text_banner(draw: ImageDraw.ImageDraw, size: tuple[int, int], text: st
 
 def _draw_shopping_cart(draw: ImageDraw.ImageDraw, size: tuple[int, int]) -> None:
     w, h = size
-    draw.text((w * 0.2, h * 0.3), "🛒", fill="#000000", font_size=60)
+    draw.text((w * 0.2, h * 0.3), "CART", fill="#000000", font_size=60)
 
 
 def _draw_magnifying_glass(draw: ImageDraw.ImageDraw, size: tuple[int, int]) -> None:

@@ -1,7 +1,7 @@
 """AccessVision Streamlit dashboard.
 
 Local-only Streamlit dashboard for browsing scan results and adjudicating
-AI findings. No hosted demo â€” runs entirely on the user's machine.
+AI findings. No hosted demo runs entirely on the user's machine.
 
 Run with:
 
@@ -42,13 +42,12 @@ def _render_source_badge(source: str) -> str:
 def main() -> None:
     """Main dashboard entry point. Called by Streamlit."""
     st.set_page_config(
-        page_title="AccessVision â€” Accessibility Dashboard",
-        page_icon="\U0001f6ab",
+        page_title="AccessVision Accessibility Dashboard",
         layout="wide",
         initial_sidebar_state="expanded",
     )
 
-    st.title("AccessVision â€” Accessibility Dashboard")
+    st.title("AccessVision Accessibility Dashboard")
 
     # ------------------------------------------------------------------
     # Sidebar: file selection
@@ -87,30 +86,41 @@ def main() -> None:
         scan = load_scan(scan_path)
         if scan is not None:
             st.session_state["scan"] = scan
-            # Import AI findings from the scan as review threads
+            # Import / refresh AI findings from the scan as review threads.
+            # Works with both scan.json (crawl) and scan.graph.json (graph alt).
+            # Pending threads are refreshed with the latest finding data so a
+            # re-run with real results overwrites stale 429 errors. Accepted /
+            # rejected threads keep your decision.
             imported = 0
-            existing_ids = {t.thread_id for t in store.list_all()}
+            refreshed = 0
             for page in scan.pages:
                 for finding in page.ai_findings:
                     thread_id = _thread_id_from_finding(
                         page_url=page.url,
                         finding=finding.model_dump(mode="json"),
                     )
-                    if thread_id not in existing_ids:
-                        thread = ReviewThread.from_ai_finding(
-                            thread_id=thread_id,
-                            page_url=page.url,
-                            finding=finding.model_dump(mode="json"),
-                        )
+                    thread = ReviewThread.from_ai_finding(
+                        thread_id=thread_id,
+                        page_url=page.url,
+                        finding=finding.model_dump(mode="json"),
+                    )
+                    existing = store.get(thread_id)
+                    if existing is None:
                         store.add(thread)
                         imported += 1
+                    elif existing.status == ThreadStatus.PENDING:
+                        store.update(thread)
+                        refreshed += 1
             if imported:
                 st.sidebar.success(f"Imported {imported} new AI finding(s) for review")
+            if refreshed:
+                st.sidebar.info(f"Refreshed {refreshed} pending AI finding(s)")
 
     if scan is None:
         st.info("Load a scan.json artefact to get started.")
         st.sidebar.info(
-            "Example: `uv run accessvision crawl http://localhost:4321/ --out out/scan.json`"
+            "Example: `uv run accessvision crawl http://localhost:4321/ --out out/scan.json` "
+            "or `uv run accessvision graph alt ... --out out/scan.graph.json`"
         )
         st.stop()
 
@@ -223,7 +233,7 @@ def main() -> None:
             continue
 
         with st.expander(
-            f"{page.url} â€” {len(page_findings)} finding(s)"
+            f"{page.url} {len(page_findings)} finding(s)"
             + (f" آ· {page.status}" if page.status else "")
             + (f" آ· {page.duration_ms} ms" if page.duration_ms else ""),
             expanded=False,
@@ -260,7 +270,7 @@ def main() -> None:
     # AI findings pending review
     # --------------------------------------------------------------------------
 
-    st.subheader("AI findings â€” human review")
+    st.subheader("AI findings human review")
 
     pending = store.list_pending()
     if not pending:
@@ -271,7 +281,7 @@ def main() -> None:
         for thread in pending:
             with st.container(border=True):
                 col1, col2 = st.columns([4, 1])
-                col1.markdown(f"**{thread.check}** â€” `{thread.selector}`")
+                col1.markdown(f"**{thread.check}** `{thread.selector}`")
                 col1.caption(
                     f"{thread.page_url} آ· {thread.severity.value} آ· "
                     f"confidence {thread.confidence:.2f}"
@@ -314,9 +324,8 @@ def main() -> None:
     if resolved:
         st.subheader("Review history")
         for t in resolved:
-            status_emoji = "âœ…" if t.status == ThreadStatus.ACCEPTED else "â‌Œ"
             st.write(
-                f"{status_emoji} **{t.thread_id}** â€” {t.check} آ· {t.selector} آ· "
+                f"**{t.thread_id}** {t.check} آ· {t.selector} آ· "
                 f"{t.status.value}"
                 + (f" آ· reason: {t.rejection_reason}" if t.rejection_reason else "")
             )

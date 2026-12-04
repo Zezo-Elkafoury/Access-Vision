@@ -58,7 +58,7 @@ def _render_result(result: EvalResult, gt_summary: dict) -> None:
 
     console.print("\n[bold]Per-item:[/]")
     for item in result.items:
-        status = "✓" if item.correct else "✗"
+        status = "PASS" if item.correct else "FAIL"
         gated_tag = " [gated]" if item.gated else ""
         console.print(
             f"  {status} {item.item_id} ({item.image}) "
