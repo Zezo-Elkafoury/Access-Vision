@@ -11,6 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
+    env:
+      # Typer forces ANSI styling (and 80-col wrapping) whenever
+      # GITHUB_ACTIONS is set, which splits option names like "--url" with
+      # escape codes. These keep CLI help output plain and wide.
+      _TYPER_FORCE_DISABLE_TERMINAL: "1"
+      TERMINAL_WIDTH: "200"
+      NO_COLOR: "1"
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

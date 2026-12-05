@@ -77,13 +77,23 @@ def test_dotenv_beats_process_environment(tmp_path, monkeypatch) -> None:
     assert settings.ai_judge_model == "gemini-3.5-flash"
 
 
-def test_database_url_driver_swaps(monkeypatch) -> None:
-    # CI may mask DATABASE_URL as a secret; drop it so the default applies.
-    monkeypatch.delenv("DATABASE_URL", raising=False)
-    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+def test_database_url_driver_swaps() -> None:
+    # Pass the URL explicitly instead of relying on the ambient DATABASE_URL:
+    # CI masks secrets in logs, and a masked value makes the assertion opaque.
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        database_url=DEFAULT_DATABASE_URL,
+    )
     assert settings.sync_database_url.startswith("postgresql+psycopg://")
     assert settings.async_database_url.startswith("postgresql+asyncpg://")
     assert settings.sync_database_url.endswith("@localhost:5433/accessvision")
+
+
+def test_default_database_url_names_the_database() -> None:
+    """The documented default must include the database name, not just the port."""
+    assert DEFAULT_DATABASE_URL == (
+        "postgresql://accessvision:accessvision@localhost:5433/accessvision"
+    )
 
 
 def test_an_async_url_is_accepted_as_input() -> None:
