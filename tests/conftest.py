@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Iterator
 
@@ -15,6 +16,21 @@ def _isolate_settings() -> Iterator[None]:
     reset_settings()
     yield
     reset_settings()
+
+
+@pytest.fixture(autouse=True)
+def _no_rich_color() -> Iterator[None]:
+    """Force Rich to emit plain text (no ANSI codes) so CLI help tests
+    pass in CI where stdout is not a TTY."""
+    old = os.environ.get("NO_COLOR")
+    os.environ["NO_COLOR"] = "1"
+    try:
+        yield
+    finally:
+        if old is None:
+            os.environ.pop("NO_COLOR", None)
+        else:
+            os.environ["NO_COLOR"] = old
 
 
 @pytest.fixture(scope="session")

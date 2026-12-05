@@ -22,7 +22,7 @@ from pydantic_settings import (
 
 from accessvision.core.paths import project_root
 
-DEFAULT_DATABASE_URL = "postgresql://accessvision:accessvision@localhost:5433"
+DEFAULT_DATABASE_URL = "postgresql://accessvision:accessvision@localhost:5433/accessvision"
 
 
 class Settings(BaseSettings):
