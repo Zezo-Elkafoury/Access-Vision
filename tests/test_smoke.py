@@ -77,7 +77,9 @@ def test_dotenv_beats_process_environment(tmp_path, monkeypatch) -> None:
     assert settings.ai_judge_model == "gemini-3.5-flash"
 
 
-def test_database_url_driver_swaps() -> None:
+def test_database_url_driver_swaps(monkeypatch) -> None:
+    # CI may mask DATABASE_URL as a secret; drop it so the default applies.
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
     assert settings.sync_database_url.startswith("postgresql+psycopg://")
     assert settings.async_database_url.startswith("postgresql+asyncpg://")
