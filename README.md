@@ -1,6 +1,7 @@
 # AccessVision
 
 **A deterministic-first AI website accessibility auditor.**
+[![CI](https://github.com/Zezo-Elkafoury/Access-Vision/actions/workflows/ci.yml/badge.svg)](https://github.com/Zezo-Elkafoury/Access-Vision/actions/workflows/ci.yml)
 
 Rules where rules work. A language model only where contextual judgment is required. A human adjudicating anything the model is unsure about.
 
