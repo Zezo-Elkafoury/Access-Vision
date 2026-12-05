@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AccessVision WCAG 2.2 AA Report — http://localhost:4321/</title>
+<style>
+  :root { --bg: #ffffff; --surface: #f8fafc; --border: #e2e8f0; --ink: #0f172a; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", sans-serif;
+    color: var(--ink); background: var(--bg); margin: 0; padding: 2rem;
+    line-height: 1.5;
+  }
+  h1 { font-size: 1.5rem; margin: 0 0 0.5rem; }
+  h2 {
+    font-size: 1.25rem; margin: 1.5rem 0 0.5rem;
+    border-bottom: 1px solid var(--border); padding-bottom: 0.25rem;
+  }
+  h3 {
+    font-size: 1rem; margin: 1rem 0 0.25rem; color: #334155;
+  }
+  p { margin: 0.4rem 0; }
+  .meta { color: #64748b; font-size: 0.9rem; }
+  .summary-grid {
+    display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1rem; min-width: 140px;
+  }
+  .stat-card .value { font-size: 1.5rem; font-weight: 700; }
+  .stat-card .label { font-size: 0.8rem; color: #64748b; }
+  .claim {
+    background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px;
+    padding: 1rem; margin: 1rem 0;
+  }
+  .claim strong { color: #92400e; }
+  ul { margin: 0.4rem 0 0.4rem 1.2rem; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 0.5rem 0;
+    font-size: 0.9rem;
+  }
+  th {
+    background: var(--surface); text-align: left; padding: 0.5rem;
+    border: 1px solid var(--border); font-size: 0.8rem;
+  }
+  td {
+    padding: 0.5rem; border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  code {
+    background: #f1f5f9; padding: 0.1rem 0.4rem;
+    border-radius: 4px; font-size: 0.85rem;
+  }
+  .footer {
+    margin-top: 2rem; padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    color: #64748b; font-size: 0.8rem;
+  }
+  a { color: #2563eb; }
+  .methodology { margin-top: 1.5rem; }
+  .methodology ul { list-style: none; padding-left: 0; }
+  .methodology li { margin: 0.25rem 0; }
+
+</style>
+</head>
+<body>
+  <h1>AccessVision — WCAG 2.2 AA Audit Report</h1>
+  <p class="meta">
+    Site: <strong>http://localhost:4321/</strong> · Scan:
+    2026-12-04 21:17:00.694390+00:00 · Schema v1 ·
+    AI mode: on
+  </p>
+
+  <h2>Summary</h2>
+  <div class="summary-grid">
+    <div class="stat-card">
+      <div class="value">10</div>
+      <div class="label">pages audited</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">2</div>
+      <div class="label">findings</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">0</div>
+      <div class="label">errored pages</div>
+    </div>
+  </div>
+  <p><strong>By severity:</strong></p>
+  <ul><li>1 critical</li><li>1 serious</li></ul>
+  <p><strong>By source:</strong></p>
+  <ul><li>2 axe</li></ul>
+
+  <h2>WCAG criteria exercised</h2>
+  <ul><li>1.1.1</li><li>1.4.3</li></ul>
+
+  <div class="claim">
+    <h2>Self-audited WCAG claim</h2>
+    <p><strong>AccessVision has audited 10 page(s) of http://localhost:4321/ against WCAG 2.2 Level A and AA success criteria. The audit found 2 deterministic finding(s) across the crawled pages, including 1 critical and 1 serious issue(s). Findings were produced by deterministic rules only (axe-core plus AccessVision custom checks); no AI-generated findings are included in this report. This document is the self-audited WCAG claim for the scanned site.</strong></p>
+  </div>
+
+  <h2>Findings by page</h2>
+  <h3 id="page-0">[200] http://localhost:4321/</h3><p style="color:#6b7280; font-size:0.9em">3245 ms</p><p style="color:#15803d"><strong>No WCAG 2.2 A/AA violations found.</strong></p><h3 id="page-1">[200] http://localhost:4321/alt/missing</h3><p style="color:#6b7280; font-size:0.9em">1737 ms</p>
+            <table>
+              <thead><tr>
+                <th>Severity</th><th>Source</th><th>Rule</th><th>WCAG</th>
+                <th>Element</th><th>Message</th><th>Help</th>
+              </tr></thead>
+              <tbody><tr><td><span style="color:#dc2626; font-weight:bold">critical</span></td><td><span style="color:#7c3aed">axe</span></td><td>image-alt</td><td>1.1.1</td><td><code>html &gt; body &gt; main &gt; img.hero</code></td><td>Images must have alternative text</td><td><a href="https://dequeuniversity.com/rules/axe/4.14/image-alt" target="_blank" rel="noopener">help</a></td></tr></tbody>
+            </table>
+            <h3 id="page-2">[200] http://localhost:4321/alt/generic</h3><p style="color:#6b7280; font-size:0.9em">1759 ms</p><p style="color:#15803d"><strong>No WCAG 2.2 A/AA violations found.</strong></p><h3 id="page-3">[200] http://localhost:4321/alt/filename</h3><p style="color:#6b7280; font-size:0.9em">1727 ms</p><p style="color:#15803d"><strong>No WCAG 2.2 A/AA violations found.</strong></p><h3 id="page-4">[200] http://localhost:4321/alt/text-in-image</h3><p style="color:#6b7280; font-size:0.9em">1765 ms</p><p style="color:#15803d"><strong>No WCAG 2.2 A/AA violations found.</strong></p><h3 id="page-5">[200] http://localhost:4321/alt/complex-chart</h3><p style="color:#6b7280; font-size:0.9em">1789 ms</p><p style="color:#15803d"><strong>No WCAG 2.2 A/AA violations found.</strong></p><h3 id="page-6">[200] http://localhost:4321/alt/decorative-correct</h3><p style="color:#6b7280; font-size:0.9em">1747 ms</p><p style="color:#15803d"><strong>No WCAG 2.2 A/AA violations found.</strong></p><h3 id="page-7">[200] http://localhost:4321/alt/adequate-control</h3><p style="color:#6b7280; font-size:0.9em">1740 ms</p><p style="color:#15803d"><strong>No WCAG 2.2 A/AA violations found.</strong></p><h3 id="page-8">[200] http://localhost:4321/contrast/text-low</h3><p style="color:#6b7280; font-size:0.9em">1708 ms</p>
+            <table>
+              <thead><tr>
+                <th>Severity</th><th>Source</th><th>Rule</th><th>WCAG</th>
+                <th>Element</th><th>Message</th><th>Help</th>
+              </tr></thead>
+              <tbody><tr><td><span style="color:#eab308; font-weight:bold">serious</span></td><td><span style="color:#7c3aed">axe</span></td><td>color-contrast</td><td>1.4.3</td><td><code>html &gt; body &gt; main &gt; p.low-contrast:nth-of-type(1)</code></td><td>Elements must meet minimum color contrast ratio thresholds</td><td><a href="https://dequeuniversity.com/rules/axe/4.14/color-contrast" target="_blank" rel="noopener">help</a></td></tr></tbody>
+            </table>
+            <h3 id="page-9">[200] http://localhost:4321/contrast/nontext-icon</h3><p style="color:#6b7280; font-size:0.9em">1696 ms</p><p style="color:#15803d"><strong>No WCAG 2.2 A/AA violations found.</strong></p>
+
+  <div class="methodology">
+    <h2>Methodology</h2>
+    <ul>
+      <li>Deterministic rules only — axe-core 4.14.1 (WCAG 2.x A/AA tags)</li>
+      <li>plus AccessVision custom checks.</li>
+      <li>Custom checks: accessible link names (SC 2.4.4), heading</li>
+      <li>structure (SC 1.3.1 / 2.4.6), target size (SC 2.5.8),</li>
+      <li>keyboard access (SC 2.1.1 / 2.1.2 / 2.4.7).</li>
+      <li>axe results that cannot be decided are counted but not reported.</li>
+      <li>AI findings are never included in this report; they are</li>
+      <li>reviewed separately.</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    Generated by AccessVision 0.1.0 —
+    deterministic-first accessibility auditor. This report is the self-audited
+    WCAG claim for the scanned site and contains no AI-generated content.
+  </div>
+</body>
+</html>
