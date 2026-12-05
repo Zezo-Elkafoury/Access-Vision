@@ -6,7 +6,6 @@ Rules where rules work. A language model only where contextual judgment is requi
 
 
 [![CI](https://github.com/Zezo-Elkafoury/Access-Vision/actions/workflows/ci.yml/badge.svg)](https://github.com/Zezo-Elkafoury/Access-Vision/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-315-passing-brightgreen)](https://github.com/accessvision/accessvision)
 [![Lint](https://img.shields.io/badge/ruff-passed-brightgreen)](https://github.com/astral-sh/ruff)
 [![Type check](https://img.shields.io/badge/mypy-strict-brightgreen)](https://github.com/python/mypy)
 [![Python](https://img.shields.io/badge/python-3.12+-blue)](https://www.python.org/)
